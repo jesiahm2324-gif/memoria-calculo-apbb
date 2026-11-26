@@ -988,7 +988,7 @@ const permNom=x=>{const m=permDe(x);const f=PERF.find(([,,q])=>Object.keys(q).ev
 const permLista=m=>MODS.filter(([k])=>m[k]).map(([k,n,L])=>n+': '+L[m[k]]).join(' · ')+(disenoClasico(m)&&!m.d?' · Diseño clásico':'');
 function PM(){if(OWNER)return{...PALL};if(!LIC)return{c:0,t:0,m:0,v:0,a:0,s:0,k:0,n:0};const m=permDe(LIC);if(!LIC.k){m.m=m.v=m.a=m.s=m.k=0}return m}
 const soloTar=()=>!OWNER&&!!LIC&&PM().t===1;
-const APP_VER='2026.11.25-98';
+const APP_VER='2026.11.25-99';
 const PROPIA=(location.protocol==='https:'||location.hostname==='localhost')&&!/claude|anthropic/.test(location.host);
 const APP_URL=PROPIA?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/7AcPU1vphwEge28NBnf9bf';
 const PUB={"kty":"EC","crv":"P-256","x":"u1Q346uQFifVDnPxkBkOf50Q36r3YoBfzI4nWUkLoOA","y":"c8OmpTkciQ8QgwaQKs3duPTT8n8tO4_cZqVq17yCV1o"};
@@ -3779,7 +3779,7 @@ function renderLiq(){const box=$('#liqBox');if(!box)return;if(!OWNER){box.innerH
    <details class="rg" data-lqs="3"${LIQ_OPEN.has(3)?' open':''}><summary><span>3. Débitese (lo que se paga)</span><span class="chev">›</span></summary><div style="padding:0 10px 10px"><div class="grid">
     ${inp('dsal','Días de salario pendiente',{n:1})}${inp('heh','Horas extras (horas)',{n:1})}${inp('via','Viáticos (C$)',{n:1})}${inp('tra','Transporte (C$)',{n:1})}${inp('bon','Bonificación cl. 53 (C$)',{n:1})}</div>
     <h3 class="sub">Vacaciones (días)</h3><div class="grid">${inp('vc','Corte anterior (fecha)',{t:'date'})}${inp('v1','Acumuladas al corte',{n:1})}${inp('v2','Acumuladas desde el corte',{n:1})}${inp('v3','Descansadas',{n:1})}</div>
-    <h3 class="sub">Décimo tercer mes y ayuda económica</h3><div class="grid">${inp('d13','Días de décimo (vacío = automático)',{n:1})}${inp('tc','Tipo de cambio oficial (cl. 49)',{n:1})}${inp('conf','Cargo de confianza (Ley 822, C$)',{n:1})}</div></div></details>
+    <h3 class="sub">Décimo tercer mes y ayuda económica</h3><div class="grid"><div><label>Días de décimo tercer mes</label><input data-lq="d13" inputmode="decimal" value="${esc(String(L.d13).trim()!==''?L.d13:lqDias(liqCalc(L).d13))}"><p class="sm" id="liqD13n" style="margin:4px 0 0"></p><button class="btn2" data-lqa="d13auto" id="liqD13b" style="display:none;margin-top:6px;width:100%">Usar cálculo automático</button></div>${inp('tc','Tipo de cambio oficial (cl. 49)',{n:1})}${inp('conf','Cargo de confianza (Ley 822, C$)',{n:1})}</div></div></details>
    <details class="rg" data-lqs="4"${LIQ_OPEN.has(4)?' open':''}><summary><span>4. Acredítese (deducciones)</span><span class="chev">›</span></summary><div style="padding:0 10px 10px"><p class="sm" style="margin:0 0 6px">INSS (7 %) e IR se calculan solos. Agregue aquí los demás descuentos (hasta 9).</p>
     ${(L.ded||[]).map((d,i)=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input data-lqd="${i},0" placeholder="Concepto" value="${esc(d[0])}" style="flex:2"><input data-lqd="${i},1" inputmode="decimal" placeholder="C$" value="${esc(d[1])}" style="flex:1"><button class="btnd" data-lqa="delded" data-i="${i}" style="flex:none">✕</button></div>`).join('')}
     ${(L.ded||[]).length<9?'<button class="btn2" data-lqa="addded" style="width:100%">+ Agregar deducción</button>':''}</div></details>
@@ -3788,7 +3788,10 @@ function renderLiq(){const box=$('#liqBox');if(!box)return;if(!OWNER){box.innerH
    <div class="row" style="flex-wrap:nowrap;margin-top:8px"><button class="btnd" data-lqa="borrar" style="flex:none">Eliminar</button><button class="btn2" data-lqa="guardar" style="flex:1">Guardar</button></div>
    <button class="btn2" data-lqa="pdf" style="width:100%;margin-top:8px">Ver liquidación en PDF</button><button class="btn" data-lqa="xlsx" style="width:100%;margin-top:8px">Compartir o guardar Excel</button></div>`;
   liqResumen()}
-function liqResumen(){const el=$('#liqRes');if(!el||!LIQ_EDIT)return;const R=liqCalc(LIQ_EDIT);const f=v=>'C$ '+fmt(v);const tr=(a,b,c)=>b?`<tr><td>${a}${c?`<br><span class="sm">${c}</span>`:''}</td><td>${f(b)}</td></tr>`:'';
+function liqResumen(){const el=$('#liqRes');if(!el||!LIQ_EDIT)return;const R=liqCalc(LIQ_EDIT);
+  {const di=$('[data-lq=d13]'),nt=$('#liqD13n');const man=String(LIQ_EDIT.d13).trim()!=='';const au=liqCalc({...LIQ_EDIT,d13:''});
+   if(di&&!man&&document.activeElement!==di)di.value=lqDias(au.d13);const bt=$('#liqD13b');if(bt)bt.style.display=man?'':'none';
+   if(nt)nt.textContent=man?`Modificado a mano. Cálculo automático: ${lqDias(au.d13)} días (del ${fC(au.i13)} al ${fC(LIQ_EDIT.fl)}).`:`Automático: del ${fC(au.i13)} al ${fC(LIQ_EDIT.fl)} = ${lqDias(au.d13)} días (2.5 días por mes). Puede modificarlo.`}const f=v=>'C$ '+fmt(v);const tr=(a,b,c)=>b?`<tr><td>${a}${c?`<br><span class="sm">${c}</span>`:''}</td><td>${f(b)}</td></tr>`:'';
   el.innerHTML=`<h3 class="sub">Resumen</h3><p class="sm" style="margin:0 0 6px">Salario ordinario ${f(R.so)} · diario ${f(R.sd)} · tiempo laborado ${lqDur(R.t)}</p>
    ${R.av.length?`<div class="notice" style="font-size:12.5px">${R.av.map(t=>'• '+esc(t)).join('<br>')}</div>`:''}
    <table class="tot">${tr('Salario',R.sal)}${tr('Horas extras',R.he)}${tr('Viáticos',R.via)}${tr('Transporte',R.tra)}${tr('Bonificación',R.bon)}${tr(`Vacaciones (${lqDias(R.vd)} días)`,R.vac)}${tr(`Décimo tercer mes (${lqDias(R.d13)} días)`,R.dec)}
@@ -3801,11 +3804,12 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.datas
 document.addEventListener('input',e=>{const t=e.target;if(!LIQ_EDIT||!t.closest('#liqBox'))return;
   if(t.dataset.lq){const k=t.dataset.lq;LIQ_EDIT[k]=t.type==='checkbox'?t.checked:t.value;if(k==='mot'){renderLiq();return}liqResumen()}
   else if(t.dataset.lqd){const [i,j]=t.dataset.lqd.split(',').map(Number);LIQ_EDIT.ded[i][j]=t.value;liqResumen()}});
-document.addEventListener('change',e=>{const t=e.target;if(!LIQ_EDIT||!t.closest('#liqBox')||!t.dataset.lq)return;if(t.type==='checkbox'||t.tagName==='SELECT'||t.dataset.lq==='fl'){LIQ_EDIT[t.dataset.lq]=t.type==='checkbox'?t.checked:t.value;renderLiq()}});
+document.addEventListener('change',e=>{const t=e.target;if(!LIQ_EDIT||!t.closest('#liqBox')||!t.dataset.lq)return;if(t.dataset.lq==='d13'){liqResumen();return}if(t.type==='checkbox'||t.tagName==='SELECT'||t.dataset.lq==='fl'){LIQ_EDIT[t.dataset.lq]=t.type==='checkbox'?t.checked:t.value;renderLiq()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-lqa]');if(!b||!OWNER)return;const a=b.dataset.lqa;
   if(a==='nuevo'){LIQ_EDIT=liqNuevo();LIQ_OPEN.clear();LIQ_OPEN.add(1);LIQ_OPEN.add(2);renderLiq();window.scrollTo(0,0)}
   else if(a==='abrir'){const x=liqLista().find(z=>z.id===b.dataset.id);if(x){LIQ_EDIT=JSON.parse(JSON.stringify(x));renderLiq();window.scrollTo(0,0)}}
   else if(a==='volver'){LIQ_EDIT=null;renderLiq()}
+  else if(a==='d13auto'){e.preventDefault();LIQ_EDIT.d13='';const di=$('[data-lq=d13]');if(di)di.value='';liqResumen()}
   else if(a==='addded'){LIQ_EDIT.ded.push(['','']);renderLiq()}
   else if(a==='delded'){LIQ_EDIT.ded.splice(+b.dataset.i,1);renderLiq()}
   else if(a==='guardar'){const L=liqLista().filter(z=>z.id!==LIQ_EDIT.id);L.push(JSON.parse(JSON.stringify(LIQ_EDIT)));liqGuardarLista(L);LIQ_EDIT=null;renderLiq();window.scrollTo(0,0);toast('Liquidación guardada en este teléfono')}
