@@ -988,7 +988,7 @@ const permNom=x=>{const m=permDe(x);const f=PERF.find(([,,q])=>Object.keys(q).ev
 const permLista=m=>MODS.filter(([k])=>m[k]).map(([k,n,L])=>n+': '+L[m[k]]).join(' · ')+(disenoClasico(m)&&!m.d?' · Diseño clásico':'');
 function PM(){if(OWNER)return{...PALL};if(!LIC)return{c:0,t:0,m:0,v:0,a:0,s:0,k:0,n:0};const m=permDe(LIC);if(!LIC.k){m.m=m.v=m.a=m.s=m.k=0}return m}
 const soloTar=()=>!OWNER&&!!LIC&&PM().t===1;
-const APP_VER='2026.11.25-97';
+const APP_VER='2026.11.25-98';
 const PROPIA=(location.protocol==='https:'||location.hostname==='localhost')&&!/claude|anthropic/.test(location.host);
 const APP_URL=PROPIA?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/7AcPU1vphwEge28NBnf9bf';
 const PUB={"kty":"EC","crv":"P-256","x":"u1Q346uQFifVDnPxkBkOf50Q36r3YoBfzI4nWUkLoOA","y":"c8OmpTkciQ8QgwaQKs3duPTT8n8tO4_cZqVq17yCV1o"};
@@ -3766,7 +3766,7 @@ function renderLiq(){const box=$('#liqBox');if(!box)return;if(!OWNER){box.innerH
   if(!LIQ_EDIT){const L=liqLista().sort((a,b)=>(b.fl||'').localeCompare(a.fl||''));
     box.innerHTML=`<div class="card"><h2 style="margin-bottom:2px">Liquidación laboral</h2><p class="sm" style="margin:0 0 10px">Formato de la Gerencia de Recursos Humanos · Convenio Colectivo Nacional 2025-2027, cláusula 51. Solo usted ve esta opción; los datos quedan únicamente en este teléfono.</p>
      <button class="btn" data-lqa="nuevo" style="width:100%;margin-bottom:10px">+ Nueva liquidación</button>
-     ${L.length?L.map(x=>{const R=liqCalc(x);return`<button class="via-it" data-lqa="abrir" data-id="${x.id}" style="display:flex;gap:10px;align-items:center;text-align:left;width:100%"><span style="flex:1;min-width:0;white-space:normal"><b>${esc(x.nom||'Sin nombre')}</b><br><span class="sm">${esc(LIQ_MOT[x.mot]||'')} · ${fC(x.fl)}</span></span><b style="flex:none">C$ ${fmt(R.net)}</b></button>`}).join(''):'<p class="sm">Todavía no hay liquidaciones guardadas.</p>'}</div>`;return}
+     ${L.length?L.map(x=>{const R=liqCalc(x);return`<button class="via-it" data-lqa="abrir" data-id="${x.id}" style="display:block;text-align:left;width:100%;white-space:normal"><b style="display:block;white-space:normal;overflow-wrap:anywhere">${esc(x.nom||'Sin nombre')}</b><span style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:4px"><span class="sm" style="flex:1;min-width:0;white-space:normal">${esc(LIQ_MOT[x.mot]||'')} · ${fC(x.fl)}</span><b style="flex:none;white-space:nowrap">C$ ${fmt(R.net)}</b></span></button>`}).join(''):'<p class="sm">Todavía no hay liquidaciones guardadas.</p>'}</div>`;return}
   const L=LIQ_EDIT;const mt=liqMotTxt(L);const inp=(k,lab,o={})=>`<div><label>${lab}</label><input data-lq="${k}" type="${o.t||'text'}" ${o.t==='number'||o.n?'inputmode="decimal"':''} value="${esc(L[k]??'')}" ${o.ph?`placeholder="${esc(o.ph)}"`:''}></div>`;
   box.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Liquidación laboral</h2><button class="btn2" data-lqa="volver">‹ Lista</button></div>
    <details class="rg" data-lqs="1"${LIQ_OPEN.has(1)?' open':''}><summary><span>1. Datos del trabajador</span><span class="chev">›</span></summary><div style="padding:0 10px 10px"><div class="grid">
@@ -3808,7 +3808,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-lqa]
   else if(a==='volver'){LIQ_EDIT=null;renderLiq()}
   else if(a==='addded'){LIQ_EDIT.ded.push(['','']);renderLiq()}
   else if(a==='delded'){LIQ_EDIT.ded.splice(+b.dataset.i,1);renderLiq()}
-  else if(a==='guardar'){const L=liqLista().filter(z=>z.id!==LIQ_EDIT.id);L.push(JSON.parse(JSON.stringify(LIQ_EDIT)));liqGuardarLista(L);toast('Liquidación guardada en este teléfono')}
+  else if(a==='guardar'){const L=liqLista().filter(z=>z.id!==LIQ_EDIT.id);L.push(JSON.parse(JSON.stringify(LIQ_EDIT)));liqGuardarLista(L);LIQ_EDIT=null;renderLiq();window.scrollTo(0,0);toast('Liquidación guardada en este teléfono')}
   else if(a==='borrar'){if(!confirm('¿Eliminar esta liquidación de este teléfono?'))return;liqGuardarLista(liqLista().filter(z=>z.id!==LIQ_EDIT.id));LIQ_EDIT=null;renderLiq()}
   else if(a==='pdf'||a==='xlsx'){const t0=b.textContent;b.disabled=true;b.textContent='Preparando…';try{const X=await liqLibro(LIQ_EDIT);
       if(a==='pdf'){const d=await liqPdf(X.B,X.s);await abrirVisor(d,X.nombre.replace(/\.xlsx$/i,'.pdf'),'Liquidación · '+(LIQ_EDIT.nom||''))}else compartirBlob(X.blob,X.nombre,'Liquidación final')}
