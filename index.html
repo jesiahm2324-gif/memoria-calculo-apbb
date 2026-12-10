@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Servicios Portuarios APBB</title>
+<title>Servicios Portuarios APBB</title><meta name="claude:search" content="Aplicación móvil de servicios portuarios: cálculo de tarifas y proformas, viajes de motonaves, arqueos de caja, arribos de buques, informes estadísticos y liquidaciones laborales. Se usa como app instalable con menú inferior, formularios por pasos e informes en PDF y Excel. Es un sistema de gestión portuaria y financiera interna.">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -988,7 +988,7 @@ const permNom=x=>{const m=permDe(x);const f=PERF.find(([,,q])=>Object.keys(q).ev
 const permLista=m=>MODS.filter(([k])=>m[k]).map(([k,n,L])=>n+': '+L[m[k]]).join(' · ')+(disenoClasico(m)&&!m.d?' · Diseño clásico':'');
 function PM(){if(OWNER)return{...PALL};if(!LIC)return{c:0,t:0,m:0,v:0,a:0,s:0,k:0,n:0};const m=permDe(LIC);if(!LIC.k){m.m=m.v=m.a=m.s=m.k=0}return m}
 const soloTar=()=>!OWNER&&!!LIC&&PM().t===1;
-const APP_VER='2026.11.25-99';
+const APP_VER='2026.12.10-100';
 const PROPIA=(location.protocol==='https:'||location.hostname==='localhost')&&!/claude|anthropic/.test(location.host);
 const APP_URL=PROPIA?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/7AcPU1vphwEge28NBnf9bf';
 const PUB={"kty":"EC","crv":"P-256","x":"u1Q346uQFifVDnPxkBkOf50Q36r3YoBfzI4nWUkLoOA","y":"c8OmpTkciQ8QgwaQKs3duPTT8n8tO4_cZqVq17yCV1o"};
@@ -1690,12 +1690,16 @@ const viaSem=c=>c.mg>=30?['ok','Rentable']:c.mg>=10?['warnc','Margen bajo']:['ba
 const viaFecha=f=>{const d=new Date(f+'T12:00');return DIAS[d.getDay()]+' '+d.toLocaleDateString('es-NI',{day:'numeric',month:'short',year:'numeric'})};
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const mesTxt=ym=>{const [y,m]=ym.split('-').map(Number);return MESES[m-1].replace(/^./,c=>c.toUpperCase())+' '+y};
-function viaResumen(ym){const lista=viaLista();const l=lista.filter(x=>x.f.slice(0,7)===ym).sort((a,b)=>a.f.localeCompare(b.f)||(a.dir==='ida'?-1:1));
+let VIA_RG=null,VIA_RGF=null;
+const viaPerTxt=()=>VIA_RG?`Del ${fC(VIA_RG.d1)} al ${fC(VIA_RG.d2)}`:mesTxt(VIA_MES);
+const viaPerArch=()=>VIA_RG?VIA_RG.d1+'_al_'+VIA_RG.d2:VIA_MES;
+function viaResumenPer(){return VIA_RG?viaResumen(null,VIA_RG.d1,VIA_RG.d2):viaResumen(VIA_MES)}
+function viaResumen(ym,d1,d2){const lista=viaLista();const l=lista.filter(x=>ym?x.f.slice(0,7)===ym:(x.f>=d1&&x.f<=d2)).sort((a,b)=>a.f.localeCompare(b.f)||(a.dir==='ida'?-1:1));
   const cs=l.map(v=>({v,c:viaCalc(v,lista)}));const S=k=>cs.reduce((s,x)=>s+x.c[k],0);
   const tot={n:cs.length,ing:S('ing'),gv:S('gv'),gf:S('gf'),gas:S('gas'),ut:S('ut')};tot.mg=tot.ing?tot.ut/tot.ing*100:0;
   const porDia={};cs.forEach(({v,c})=>{const k=new Date(v.f+'T12:00').getDay();const r=porDia[k]||(porDia[k]={n:0,ing:0,ut:0,np:0});r.n++;r.ing+=c.ing;r.ut+=c.ut;r.np+=(+v.np||0)});
   const porEmb={};cs.forEach(({v,c})=>{const k=c.emb?c.emb.n:'—';const r=porEmb[k]||(porEmb[k]={n:0,ing:0,ut:0});r.n++;r.ing+=c.ing;r.ut+=c.ut});
-  return{cs,tot,porDia,porEmb,prov:ym>=today().slice(0,7)}}
+  return{cs,tot,porDia,porEmb,prov:ym?ym>=today().slice(0,7):d2>=today().slice(0,8)+'01'}}
 
 /* ---------- Detalle de la composición de cada gasto (mes) ---------- */
 const vEtq=v=>{const d=new Date(v.f+'T12:00');return DIAS[d.getDay()].slice(0,3)+' '+d.toLocaleDateString('es-NI',{day:'2-digit',month:'2-digit'})+' '+(v.dir==='ida'?'Ida':'Reg.')};
@@ -1735,7 +1739,7 @@ function pdfTabla(d,yRef,tit,head,ws,rows,tot,tipos,nueva){let y=yRef.y;const W=
   if(y+60>740){nueva();y=yRef.y}d.text(X0,y+8,tit,{size:9.5,bold:true,color:NAVY});y+=13;hdr();
   const fila=(r,b,ix)=>{if(y+13>745){nueva();y=yRef.y;hdr()}if(ix%2)d.rect(X0,y,532,13,'#f6f8fb');let x=X0;r.forEach((c,i)=>{const s=typeof c==='number'?nf(c,tipos[i]):String(c??'');d.text(i?x+w[i]-4:x+4,y+9.5,d.wrap(s,7.5,b,w[i]-6)[0],{size:7.5,bold:b,color:'#1a1a1a',align:i?'r':undefined});x+=w[i]});y+=13};
   rows.forEach((r,i)=>fila(r,!!(r&&r._b),i));if(tot){d.line(X0,y,X0+532,y,'#333333',.5);fila(tot,true,0)}y+=10;yRef.y=y}
-function viaPdfDetalle(d,R){const X=viaDetalle(R);const yR={y:0};const nueva=()=>{d.page();yR.y=pdfHeader(d,'DETALLE DE GASTOS POR RUBRO · VIAJES REGULARES',mesTxt(VIA_MES))};nueva();
+function viaPdfDetalle(d,R){const X=viaDetalle(R);const yR={y:0};const nueva=()=>{d.page();yR.y=pdfHeader(d,'DETALLE DE GASTOS POR RUBRO · VIAJES REGULARES',viaPerTxt())};nueva();
   d.text(40,yR.y+6,'Diésel a C$ '+fmt(X.precio)+' el galón · costos fijos repartidos entre '+Math.max(X.prog,X.reg)+' viajes del mes ('+X.reg+' registrados).',{size:8,color:GRY});yR.y+=16;
   pdfTabla(d,yR,'Combustible y lubricantes · '+fq(Math.round(X.cT[4]*100)/100)+' galones',['Viaje','Horas nav.','Gal. motores','Gal. generador','Total gal.','Diésel C$','Lubric./filtros C$','Total C$'],[70,48,52,56,50,62,62,62],X.comb,X.cT,['','g','g','g','g','m','m','m'],nueva);
   pdfTabla(d,yR,'Horas extras',['Viaje','Tripul.','H. extra c/u','Horas-hombre','Monto C$','INSS/INATEC C$','Total C$'],[70,40,50,56,62,62,62],X.hx,X.hT,['','n','n','n','m','m','m'],nueva);
@@ -1745,7 +1749,7 @@ function viaPdfDetalle(d,R){const X=viaDetalle(R);const yR={y:0};const nueva=()=
   if(Object.keys(X.og).length)pdfTabla(d,yR,'Otros gastos',['Concepto','Monto C$'],[240,80],Object.entries(X.og),null,['','m'],nueva);
   pdfTabla(d,yR,'Costos fijos asignados',['Concepto','Mensual C$','Por viaje C$','Asignado C$'],[170,70,70,70],X.fij,X.fT,['','m','m','m'],nueva);
   pdfTabla(d,yR,'Indicadores por boleto',['Indicador','Valor'],[260,80],X.ind.map(([k,v,t])=>[k,t==='m'?'C$ '+fmt(v):nf(v,t)]),null,['',''],nueva)}
-function viaExcelDetalle(R){const X=viaDetalle(R);const H=s=>({v:s,s:1}),B=r=>r.map((x,i)=>typeof x==='number'?{v:x,s:3}:{v:x,s:5});const T=(t,h,rows,tot,w)=>({n:t,rows:[[{v:t+' · '+mesTxt(VIA_MES),s:6}],[],h.map(H),...rows,...(tot?[B(tot)]:[])],w});
+function viaExcelDetalle(R){const X=viaDetalle(R);const H=s=>({v:s,s:1}),B=r=>r.map((x,i)=>typeof x==='number'?{v:x,s:3}:{v:x,s:5});const T=(t,h,rows,tot,w)=>({n:t,rows:[[{v:t+' · '+viaPerTxt(),s:6}],[],h.map(H),...rows,...(tot?[B(tot)]:[])],w});
   return [T('Combustible',['Viaje','Horas navegación','Galones motores','Galones generador','Total galones','Diésel C$','Lubricantes y filtros C$','Total C$'],X.comb,X.cT,[16,12,12,12,12,14,14,14]),
    T('Horas extras',['Viaje','Tripulantes','Horas extra c/u','Horas-hombre','Monto C$','INSS/INATEC C$','Total C$'],X.hx.concat([[],['Por tripulante','Viajes','Horas extra','Monto C$'].map(H),...X.hp]),null,[30,12,12,12,14,14,14]),
    T('Viáticos',['Viaje','Personas','Desayunos','Almuerzos','Cenas','Noches hospedaje','Alimentación C$','Hospedaje C$','Bono C$','Total C$'],X.vi,X.vT,[16,10,10,10,10,12,14,14,12,14]),
@@ -1782,6 +1786,10 @@ function renderVia(){const box=$('#viaBox');if(!box)return;
     <h3 class="sub">Por día de salida</h3><div class="via-dias">${DN.map(k=>{const r=R.porDia[k];return `<div class="${r?(r.ut>=0?'ok':'bad'):''}"><span>${DIAS[k]}</span><b>${r?money(r.ut,'NIO'):'—'}</b><small>${r?r.n+' viaje(s) · '+(r.np?r.np+' boletos':money(r.ing,'NIO')):'sin viajes'}</small></div>`}).join('')}</div>
     ${Object.keys(R.porEmb).length>1?`<h3 class="sub">Por embarcación</h3>${Object.entries(R.porEmb).map(([k,r])=>`<div class="rl"><div>${esc(k)}<small>${r.n} viaje(s) · ingresos ${money(r.ing,'NIO')}</small></div><b>${money(r.ut,'NIO')}</b></div>`).join('')}`:''}
     <div class="row" style="flex-wrap:nowrap;margin-top:12px"><button class="btn2" data-vpdf style="flex:1">Informe PDF</button><button class="btn2" data-vxls style="flex:1">Excel</button></div></div>`:'<p class="mut" style="text-align:center;margin:14px 0">No hay viajes registrados en este mes.</p>'}
+   ${(()=>{const fin=(()=>{const [y,m]=VIA_MES.split('-').map(Number);const u=new Date(y,m,0);return VIA_MES+'-'+String(u.getDate()).padStart(2,'0')})();if(!VIA_RGF)VIA_RGF={d1:VIA_MES+'-01',d2:fin<today()?fin:today()};
+     return `<details class="rg" data-ok="vrango" style="margin-top:12px"${ACC_OPEN.has('vrango')?' open':''}><summary><span>Informe por rango de fechas</span><span class="chev">›</span></summary><div style="padding:0 11px 11px"><div class="grid"><div><label>Desde</label><input type="date" data-vrg="d1" max="${today()}" value="${VIA_RGF.d1}"></div><div><label>Hasta</label><input type="date" data-vrg="d2" max="${today()}" value="${VIA_RGF.d2}"></div></div>
+     <p class="sm" style="margin:6px 0 0" id="vrgInfo">${(()=>{const n=viaLista().filter(x=>x.f>=VIA_RGF.d1&&x.f<=VIA_RGF.d2).length;return n+' viaje'+(n===1?'':'s')+' en el período'})()}</p>
+     <div class="row" style="flex-wrap:nowrap;margin-top:8px"><button class="btn2" data-vrgpdf style="flex:1">Informe PDF</button><button class="btn2" data-vrgxls style="flex:1">Excel</button></div></div></details>`})()}
    ${viaPuedeReg()?'<button class="btn" data-vnew style="width:100%;margin-top:10px;padding:13px">+ Registrar viaje</button>'+(!OWNER?`<p class="sm" style="margin-top:6px">Sus viajes se envían solos al administrador${(ls.get('epn_viajes_mios',[])||[]).some(x=>x._p)?' · <b>hay viajes pendientes de enviar</b> (se envían al tener señal)':''}.</p>`:''):'<p class="sm" style="margin-top:10px">Aquí puede consultar los viajes y descargar los informes.</p>'}
    ${OWNER?`<details class="rg" data-ok="vaj" style="margin-top:12px"${ACC_OPEN.has('vaj')?' open':''}><summary><span>Ajustes de viajes regulares</span><span class="chev">›</span></summary><div style="padding:0 11px 11px"><div class="grid"><div><label>Precio del boleto (C$)</label><input type="number" step="any" inputmode="decimal" data-vpar="pasaje" value="${COSTOS.par.pasaje||310}"></div></div>
      <label class="chk" style="margin-top:8px"><input type="checkbox" data-vpar="bonoReg" ${COSTOS.par.bonoReg?'checked':''}> Pagar bono por viaje en los viajes regulares</label><p class="sm" style="margin:6px 0 0">El muellaje se configura en Ajustes → Estructura de costos (tarifas con fecha de vigencia).</p></div></details>`:''}
@@ -1813,7 +1821,7 @@ function renderViaFormSob(){const v=VIA_EDIT,box=$('#viaBox');if(v.dir==='cha'){
   const embs=COSTOS.emb.filter(e=>e.tipo==='mot');const iL=v.dir==='ida'?1:0;const g=v.tr[iL]||{};
   box.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><b style="font-size:17px">${ro?'Detalle del viaje':v.nuevo?'Registrar viaje':'Corregir viaje'}</b><button class="btn2" data-vcancel style="padding:8px 14px">${ro?'Cerrar':'Cancelar'}</button></div>
    <fieldset ${ro?'disabled':''} style="border:0;padding:0;margin:0;min-width:0">
-   <div class="grid" style="margin-top:8px"><div><label>Fecha del viaje</label><input type="date" data-vf="f" value="${v.f}"></div>
+   <div class="grid" style="margin-top:8px"><div><label>Fecha del viaje</label><input type="date" data-vf="f" max="${today()}" value="${v.f}"></div>
     <div><label>Sentido</label><select data-vf="dir"><option value="ida" ${v.dir==='ida'?'selected':''}>Ida: ${VIA_DIR.ida}</option><option value="vue" ${v.dir==='vue'?'selected':''}>Regreso: ${VIA_DIR.vue}</option></select></div>
     <div style="grid-column:1/-1"><label>Embarcación</label><select data-vf="emb">${embs.map(e=>`<option value="${e.id}" ${v.emb===e.id?'selected':''}>${esc(e.n)}</option>`).join('')}</select></div></div>
    <h3 class="sub">Hora de llegada</h3>
@@ -1831,7 +1839,7 @@ function renderViaForm(){if(viaSinCostos())return renderViaFormSob();const v=VIA
   box.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><b style="font-size:17px">${ro?'Detalle del viaje':v.nuevo?'Registrar viaje':'Editar viaje'}</b><button class="btn2" data-vcancel style="padding:8px 14px">${ro?'Cerrar':'Cancelar'}</button></div>
    ${v.hstd?'<p class="notice" style="margin:8px 0 0;font-size:12.5px">Registrado por el sobrecargo: las horas de salida son las del horario normal de la ruta. Ajústelas si fueron otras.</p>':''}
    <fieldset ${ro?'disabled':''} style="border:0;padding:0;margin:0;min-width:0">
-   <div class="grid" style="margin-top:8px"><div><label>Fecha de salida</label><input type="date" data-vf="f" value="${v.f}"></div>
+   <div class="grid" style="margin-top:8px"><div><label>Fecha de salida</label><input type="date" data-vf="f" max="${today()}" value="${v.f}"></div>
     <div><label>Sentido</label><select data-vf="dir"><option value="ida" ${v.dir==='ida'?'selected':''}>Ida: ${VIA_DIR.ida} (mié / sáb)</option><option value="vue" ${v.dir==='vue'?'selected':''}>Regreso: ${VIA_DIR.vue} (jue / dom)</option><option value="cha" ${v.dir==='cha'?'selected':''}>Chárter (servicio contratado)</option></select></div>
     <div style="grid-column:1/-1"><label>Embarcación</label><select data-vf="emb">${embs.map(e=>`<option value="${e.id}" ${v.emb===e.id?'selected':''}>${esc(e.n)}</option>`).join('')}</select></div></div>
    ${c.n||ro?'':'<p class="msg-bad" style="margin:10px 0 0">Seleccione la tripulación de este viaje (o defina la tripulación habitual de la nave en Ajustes → Estructura de costos).</p>'}
@@ -1867,7 +1875,7 @@ function viaSetCampo(k,val){const v=VIA_EDIT;v[k]=val;let full=false;
   if(k==='dir'){v._dirMan=true;v.tr=viaPlantilla(v.f,val);v.muC='';full=true;if(val==='cha'){if(!v.cr)v.cr='Bluff - San Juan de Nicaragua';if(!v.cc)v.cc='Empresa Dragado San Juan';if(!v.cp)v.cp='Diésel';if(v.cg==null||v.cg==='')v.cg='12000';if(v.ich==null||v.ich==='')v.ich='262596.24'}}
   if(k==='emb'){v.crew=null;ls.set('epn_via_emb',val);full=true}
   if(full)renderViaForm();else viaRefrescar()}
-function viaGuardar(){const v=VIA_EDIT;if(v.dir==='cha'&&!(+v.ich>0)&&!confirm('El chárter no tiene ingreso anotado. ¿Guardar de todos modos?'))return;if(+v.tur>0&&+v.tur>(+v.np||0)){toast('Los turistas no pueden ser más que los boletos vendidos');return}if(viaFalta(v)&&!confirm('Falta la hora de llegada; el combustible saldrá incompleto. ¿Guardar de todos modos?'))return;
+function viaGuardar(){const v=VIA_EDIT;if(!v.f){toast('Indique la fecha del viaje');return}if(v.f>today()){toast('No se puede registrar un viaje con fecha futura ('+fC(v.f)+'). Corrija la fecha.');return}if(v.dir==='cha'&&!(+v.ich>0)&&!confirm('El chárter no tiene ingreso anotado. ¿Guardar de todos modos?'))return;if(+v.tur>0&&+v.tur>(+v.np||0)){toast('Los turistas no pueden ser más que los boletos vendidos');return}if(viaFalta(v)&&!confirm('Falta la hora de llegada; el combustible saldrá incompleto. ¿Guardar de todos modos?'))return;
   const x={...v};const era=!!x.nuevo;delete x.nuevo;delete x._dirMan;delete x.local;x.u=new Date().toISOString();
   if(PM().v===3&&!OWNER){x.hstd=true;x.tb='';x.muB=x.muB||'';x.oi=x.oi||[]}
   if(!OWNER&&!era&&PM().v===3){if(!confirm('Solo puede corregir este viaje una vez. ¿Guardar la corrección?'))return;x.ned=(+x.ned||0)+1}
@@ -1877,6 +1885,8 @@ function viaGuardar(){const v=VIA_EDIT;if(v.dir==='cha'&&!(+v.ich>0)&&!confirm('
 function viaEliminar(){const v=VIA_EDIT;if(!confirm('¿Eliminar este viaje?'))return;
   viaGuardarLista((ls.get('epn_viajes',[])||[]).filter(y=>y.id!==v.id));const d=ls.get('epn_viajes_del',[])||[];if(!d.includes(v.id)){d.push(v.id);ls.set('epn_viajes_del',d)}
   VIA_EDIT=null;renderVia()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vrgpdf],[data-vrgxls]');if(!b||!b.closest('#viaBox'))return;viaInfRango(b.hasAttribute('data-vrgxls')?'x':'p')});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.vrg||!t.closest('#viaBox'))return;VIA_RGF=VIA_RGF||{};VIA_RGF[t.dataset.vrg]=t.value;const n=viaLista().filter(x=>x.f>=VIA_RGF.d1&&x.f<=VIA_RGF.d2).length;const i=$('#vrgInfo');if(i)i.textContent=VIA_RGF.d1>VIA_RGF.d2?'La fecha inicial es posterior a la final':n+' viaje'+(n===1?'':'s')+' en el período'});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vmes],[data-vnew],[data-vedit],[data-vcancel],[data-vsave],[data-vdel],[data-voiadd],[data-voidel],[data-vogadd],[data-vogdel],[data-vpdf],[data-vxls],[data-vcrewok]');if(!b||!b.closest('#viaBox'))return;
   if(b.dataset.vmes){const [y,m]=VIA_MES.split('-').map(Number);const d=new Date(y,m-1+(+b.dataset.vmes),1);VIA_MES=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return renderVia()}
   if(b.hasAttribute('data-vnew')){if(!viaPuedeReg())return;VIA_EDIT=viaNuevo();ACC_OPEN.delete('vcrew');renderVia();window.scrollTo(0,0);return}
@@ -1930,11 +1940,12 @@ async function compartirBlob(blob,nombre,titulo){const f=new File([blob],nombre,
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:titulo});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{if(DL){await DL.save({filename:nombre,data:blob});return}}catch(e){if(e&&e.code==='declined')return}
   const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Archivo descargado')}
-function viaExcel(){const R=viaResumen(VIA_MES),t=R.tot;if(!t.n){toast('No hay viajes en este mes');return}
+function viaInfRango(tipo){const r=VIA_RGF;if(!r||!r.d1||!r.d2){toast('Indique las fechas desde y hasta');return}if(r.d1>r.d2){toast('La fecha inicial es posterior a la final');return}VIA_RG={d1:r.d1,d2:r.d2};try{tipo==='x'?viaExcel():viaPdf()}finally{VIA_RG=null}}
+function viaExcel(){const R=viaResumenPer(),t=R.tot;if(!t.n){toast(VIA_RG?'No hay viajes en el período indicado':'No hay viajes en este mes');return}
   const H=s=>({v:s,s:1}),B=n=>({v:n,s:3}),P=n=>({v:n/100,s:4}),BT=s=>({v:s,s:5});
   const GR=['Combustible y lubricantes','Horas extras','Viáticos','Muellaje','Otros gastos','Costos fijos del mes (asignados)'];
   const gsum=(c,g)=>c.R.filter(x=>x.g===g).reduce((s,x)=>s+x.m,0);
-  const res=[[{v:'Rentabilidad de viajes regulares · Bluefields – Corn Island',s:6}],['Empresa Portuaria Nacional · APBB · '+mesTxt(VIA_MES)+(R.prov?' (mes en curso)':'')],[],
+  const res=[[{v:'Rentabilidad de viajes regulares · Bluefields – Corn Island',s:6}],['Empresa Portuaria Nacional · APBB · '+viaPerTxt()+(R.prov?(VIA_RG?' (incluye el mes en curso)':' (mes en curso)'):'')],[],
     [H('Indicador'),H('Monto (C$)')],['Viajes',t.n],['Ingresos',t.ing],['   Boletería',R.cs.reduce((s,x)=>s+x.c.bolC,0)],['   Carga',R.cs.reduce((s,x)=>s+(+x.v.car||0),0)],['   Equipaje extra',R.cs.reduce((s,x)=>s+x.c.eqC,0)],['   Otros ingresos',R.cs.reduce((s,x)=>s+x.c.oiC,0)],['Gastos variables',t.gv],['Costos fijos asignados',t.gf],['Gastos totales',t.gas],[BT('Utilidad'),B(t.ut)],['Margen',P(t.mg)],[],
     [H('Distribución'),H('Monto (C$)'),H('% del ingreso')],...GR.map(g=>{const m=R.cs.reduce((s,x)=>s+gsum(x.c,g),0);return [PIE_NOM[g]||g,m,P(t.ing?m/t.ing*100:0)]}),['Utilidad',t.ut,P(t.mg)],[],
     [H('Día de salida'),H('Viajes'),H('Boletos'),H('Ingresos (C$)'),H('Utilidad (C$)')],...[3,4,6,0].map(k=>{const r=R.porDia[k]||{n:0,np:0,ing:0,ut:0};return [DIAS[k],r.n,r.np,r.ing,r.ut]}),[],
@@ -1946,7 +1957,7 @@ function viaExcel(){const R=viaResumen(VIA_MES),t=R.tot;if(!t.n){toast('No hay v
   vrows.push(['Total','','','','','','',R.cs.reduce((s,x)=>s+(+x.v.np||0),0),'',S('bolC'),R.cs.reduce((s,x)=>s+(+x.v.car||0),0),S('eqC'),S('oiC'),B(t.ing),...GR.map(g=>B(R.cs.reduce((s,x)=>s+gsum(x.c,g),0))),B(t.gv),B(t.gas),B(t.ut),P(t.mg),'']);
   const det=[[H('Fecha'),H('Sentido'),H('Rubro'),H('Concepto'),H('Cálculo'),H('Monto (C$)')]];R.cs.forEach(({v,c})=>c.R.forEach(x=>det.push([v.f,VIA_DIR[v.dir],PIE_NOM[x.g]||x.g,x.c,x.d,x.m])));
   const blob=xlsx([{n:'Resumen',rows:res,w:[34,18,16,16,16]},{n:'Viajes',rows:[vh.map(H),...vrows],w:[11,11,26,26,11,11,11,9,10,14,14,12,12,14,14,13,12,12,12,14,14,14,14,10,30]},{n:'Detalle de gastos',rows:det,w:[11,26,26,34,60,14]},...viaExcelDetalle(R)]);
-  compartirBlob(blob,'Viajes-regulares-'+VIA_MES+'.xlsx','Viajes regulares · '+mesTxt(VIA_MES))}
+  compartirBlob(blob,'Viajes-regulares-'+viaPerArch()+'.xlsx','Viajes regulares · '+viaPerTxt())}
 
 /* ---------- Compartir entre el administrador y los colegas ---------- */
 async function cifrarCon(raw,obj){const k=await aesKey(raw);const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)));return{v:1,f:today(),iv:b64u(iv),data:b64u(new Uint8Array(ct))}}
@@ -1966,31 +1977,31 @@ async function viaImportar(t){t=(t||'').trim();const i=t.indexOf('VIAJES-APBB:')
   viaGuardarLista(Object.values(m));toast(n?n+' viaje(s) de '+(o.de||'colega')+' agregados':'Esos viajes ya estaban registrados');renderVia()}
 
 /* ---------- Informe PDF del mes ---------- */
-function viaPdf(){const R=viaResumen(VIA_MES),t=R.tot;if(!t.n){toast('No hay viajes en este mes');return}
-  const d=PDFW();d.page();let y=pdfHeader(d,'RENTABILIDAD DE VIAJES REGULARES · BLUEFIELDS – CORN ISLAND',mesTxt(VIA_MES)+(R.prov?' (mes en curso, cifras provisionales)':''));
+function viaPdf(){const R=viaResumenPer(),t=R.tot;if(!t.n){toast(VIA_RG?'No hay viajes en el período indicado':'No hay viajes en este mes');return}
+  const d=PDFW();d.page();let y=pdfHeader(d,'RENTABILIDAD DE VIAJES REGULARES · BLUEFIELDS – CORN ISLAND',viaPerTxt()+(R.prov?(VIA_RG?' (incluye el mes en curso, cifras provisionales)':' (mes en curso, cifras provisionales)'):''));
   const bolT=R.cs.reduce((s,x)=>s+x.c.bolC,0),carT=R.cs.reduce((s,x)=>s+(+x.v.car||0)+x.c.eqC,0),tonT=R.cs.reduce((s,x)=>s+viaTon(x.v),0);
   const K=[['Viajes',String(t.n)],['Ingresos',money(t.ing,'NIO'),'pasajes '+fmt(bolT)+' · carga '+fmt(carT)+' ('+fq(Math.round(tonT*100)/100)+' TM)'],['Gastos variables',money(t.gv,'NIO')],['Costos fijos asignados',money(t.gf,'NIO')],['Utilidad',money(t.ut,'NIO')],['Margen',fq(t.mg)+' %']];
   K.forEach(([a,b,s2],i)=>{const x=40+(i%3)*178,yy=y+Math.floor(i/3)*38;d.rect(x,yy,170,34,i===4?(t.ut>=0?'#e6f4ea':'#fdecea'):'#f2f6fb');d.text(x+8,yy+10,a,{size:7.5,color:GRY});d.text(x+8,yy+22,b,{size:10.5,bold:true,color:'#1a1a1a'});if(s2)d.text(x+8,yy+31,s2,{size:6.6,color:GRY})});y+=84;
   const C=[['Fecha',54],['Sentido',84],['Nave',62],['Bolet.',30],['Pasajes',58],['Carga',56],['Ingresos',58],['Gastos',58],['Utilidad',54],['%',18]];
   const head=()=>{d.rect(40,y,532,16,NAVY);let x=40;C.forEach(([h,w],i)=>{d.text(i>=3?x+w-4:x+4,y+11,h,{size:7.8,bold:true,color:'#ffffff',align:i>=3?'r':undefined});x+=w});y+=16};head();
-  R.cs.forEach(({v,c},ix)=>{if(y>720){d.page();y=pdfHeader(d,'RENTABILIDAD DE VIAJES REGULARES (continuación)',mesTxt(VIA_MES));head()}
+  R.cs.forEach(({v,c},ix)=>{if(y>720){d.page();y=pdfHeader(d,'RENTABILIDAD DE VIAJES REGULARES (continuación)',viaPerTxt());head()}
     if(ix%2)d.rect(40,y,532,15,'#f6f8fb');const dd=new Date(v.f+'T12:00');const cells=[DIAS[dd.getDay()].slice(0,3)+' '+dd.toLocaleDateString('es-NI',{day:'2-digit',month:'2-digit'}),v.dir==='ida'?'Bluefields – C. Island':'C. Island – Bluefields',c.emb?c.emb.n.replace(/^Motonave /,''):'—',+v.np?String(v.np):'—',fmt(c.bolC),fmt((+v.car||0)+c.eqC),fmt(c.ing),fmt(c.gas),fmt(c.ut),fq(Math.round(c.mg))];
     let x=40;cells.forEach((s,i)=>{d.text(i>=3?x+C[i][1]-4:x+4,y+10.5,d.wrap(s,7.4,i===8,C[i][1]-4)[0],{size:7.4,bold:i===8,color:i===8&&c.ut<0?'#b42318':'#1a1a1a',align:i>=3?'r':undefined});x+=C[i][1]});y+=15});
   d.line(40,y,572,y,'#333333',.6);let x=40;['Total','','',String(R.cs.reduce((s,x)=>s+(+x.v.np||0),0)),fmt(bolT),fmt(carT),fmt(t.ing),fmt(t.gas),fmt(t.ut),fq(Math.round(t.mg))].forEach((s,i)=>{if(s)d.text(i>=3?x+C[i][1]-4:x+4,y+11,s,{size:7.6,bold:true,color:'#1a1a1a',align:i>=3?'r':undefined});x+=C[i][1]});y+=24;
-  if(y>650){d.page();y=pdfHeader(d,'RENTABILIDAD DE VIAJES REGULARES (continuación)',mesTxt(VIA_MES))}
+  if(y>650){d.page();y=pdfHeader(d,'RENTABILIDAD DE VIAJES REGULARES (continuación)',viaPerTxt())}
   d.text(40,y+8,'Resultado por día de salida',{size:9.5,bold:true,color:NAVY});y+=16;
   [3,4,6,0].forEach(k=>{const r=R.porDia[k];d.text(46,y+8,DIAS[k],{size:8.5,color:'#1a1a1a'});d.text(200,y+8,r?r.n+' viaje(s)'+(r.np?' · '+r.np+' boletos':''):'sin viajes',{size:8.5,color:GRY});d.text(566,y+8,r?money(r.ut,'NIO'):'—',{size:8.5,bold:true,color:r&&r.ut<0?'#b42318':'#1a1a1a',align:'r'});y+=13});y+=10;
-  {const allR=[].concat(...R.cs.map(x=>x.c.R));const it=pieDatos(allR,t.ut);const T=it.reduce((s,x)=>s+x.v,0);if(T){if(y>560){d.page();y=pdfHeader(d,'RENTABILIDAD DE VIAJES REGULARES (continuación)',mesTxt(VIA_MES))}
-    d.text(40,y+8,t.ut>=0?'Distribución del ingreso del mes':'Composición de los gastos del mes',{size:9.5,bold:true,color:NAVY});y+=16;const cx=110,cy=y+70,r=66;let a0=-Math.PI/2;
+  {const allR=[].concat(...R.cs.map(x=>x.c.R));const it=pieDatos(allR,t.ut);const T=it.reduce((s,x)=>s+x.v,0);if(T){if(y>560){d.page();y=pdfHeader(d,'RENTABILIDAD DE VIAJES REGULARES (continuación)',viaPerTxt())}
+    d.text(40,y+8,t.ut>=0?'Distribución del ingreso '+(VIA_RG?'del período':'del mes'):'Composición de los gastos '+(VIA_RG?'del período':'del mes'),{size:9.5,bold:true,color:NAVY});y+=16;const cx=110,cy=y+70,r=66;let a0=-Math.PI/2;
     it.forEach(x=>{const a1=a0+x.v/T*2*Math.PI;const pts=[[cx,cy]];const n=Math.max(2,Math.ceil((a1-a0)/0.05));for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}d.poly(pts,x.col);a0=a1});
     const pc=[];for(let i=0;i<=72;i++){const a=i/72*2*Math.PI;pc.push([cx+r*0.5*Math.cos(a),cy+r*0.5*Math.sin(a)])}d.poly(pc,'#ffffff');
     it.forEach((x,i)=>{const yy=y+14+i*17;d.rect(210,yy-8,9,9,x.col);d.text(225,yy,x.n,{size:8.5,color:'#1a1a1a'});d.text(470,yy,fq(Math.round(x.v/T*1000)/10)+' %',{size:8.5,bold:true,color:'#1a1a1a',align:'r'});d.text(566,yy,money(x.v,'NIO'),{size:8.5,color:GRY,align:'r'})});
     y+=Math.max(150,it.length*17+20)}}
-  const notas=['Ingresos reales: boletos vendidos × precio del boleto y total cobrado por carga de cada viaje.','Gastos variables por viaje: diésel por horas reales de navegación (2 motores) y generador, lubricantes y filtros, horas extras con INSS/INATEC, viáticos (hospedaje solo en la ida), muellaje y otros gastos.','Costos fijos del mes (salarios, vacaciones, aguinaldo, cargas sociales, uniformes, botas, seguro y depreciación) repartidos entre los viajes programados del mes (miércoles, jueves, sábado y domingo): '+Math.max(viaProgMes(VIA_MES),t.n)+' viajes, '+t.n+' registrados. La página siguiente detalla cada gasto.'];
+  const notas=['Ingresos reales: boletos vendidos × precio del boleto y total cobrado por carga de cada viaje.','Gastos variables por viaje: diésel por horas reales de navegación (2 motores) y generador, lubricantes y filtros, horas extras con INSS/INATEC, viáticos (hospedaje solo en la ida), muellaje y otros gastos.','Costos fijos del mes (salarios, vacaciones, aguinaldo, cargas sociales, uniformes, botas, seguro y depreciación) repartidos entre los viajes programados del mes (miércoles, jueves, sábado y domingo): '+(VIA_RG?'en un informe por rango, cada viaje lleva la parte de los costos fijos de su propio mes; '+t.n+' viajes en el período.':Math.max(viaProgMes(VIA_MES),t.n)+' viajes, '+t.n+' registrados.')+' La página siguiente detalla cada gasto.'];
   notas.forEach(s=>d.wrap('• '+s,7.8,false,532).forEach(l=>{if(y>740){d.page();y=pdfHeader(d,'RENTABILIDAD DE VIAJES REGULARES (continuación)','')}d.text(40,y+8,l,{size:7.8,color:GRY});y+=10}));
   viaPdfDetalle(d,R);
   pdfFooters(d,'Documento interno · Análisis de rentabilidad de viajes regulares · Empresa Portuaria Nacional · APBB');
-  abrirVisor(d,'Viajes-regulares-'+VIA_MES+'.pdf','Viajes regulares · '+mesTxt(VIA_MES))}
+  abrirVisor(d,'Viajes-regulares-'+viaPerArch()+'.pdf','Viajes regulares · '+viaPerTxt())}
 
 /* ===== Arqueo de caja (ida Bluefields → Corn Island, miércoles y sábado) =====
    Constancia del dinero que entrega el encargado de la venta: ingreso reportado − fondo de cambio = total a entregar;
