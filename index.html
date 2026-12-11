@@ -988,7 +988,7 @@ const permNom=x=>{const m=permDe(x);const f=PERF.find(([,,q])=>Object.keys(q).ev
 const permLista=m=>MODS.filter(([k])=>m[k]).map(([k,n,L])=>n+': '+L[m[k]]).join(' · ')+(disenoClasico(m)&&!m.d?' · Diseño clásico':'');
 function PM(){if(OWNER)return{...PALL};if(!LIC)return{c:0,t:0,m:0,v:0,a:0,s:0,k:0,n:0};const m=permDe(LIC);if(!LIC.k){m.m=m.v=m.a=m.s=m.k=0}return m}
 const soloTar=()=>!OWNER&&!!LIC&&PM().t===1;
-const APP_VER='2026.12.10-107';
+const APP_VER='2026.12.11-108';
 const PROPIA=(location.protocol==='https:'||location.hostname==='localhost')&&!/claude|anthropic/.test(location.host);
 const APP_URL=PROPIA?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/7AcPU1vphwEge28NBnf9bf';
 const PUB={"kty":"EC","crv":"P-256","x":"u1Q346uQFifVDnPxkBkOf50Q36r3YoBfzI4nWUkLoOA","y":"c8OmpTkciQ8QgwaQKs3duPTT8n8tO4_cZqVq17yCV1o"};
@@ -1034,7 +1034,7 @@ function copiar(t,ok,el){let done=false;const fb=()=>{if(done)return;done=true;i
   if(el){try{el.focus();el.select();el.setSelectionRange(0,t.length)}catch(e){}}toast('Mantenga presionado el texto marcado y elija Copiar')};
   try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>{done=true;toast(ok)},fb);return}}catch(e){}fb()}
 
-function applyGate(){setTimeout(()=>{try{mlAplicar()}catch(e){}},0);setTimeout(()=>{try{viaLimpiezaUnica();viaCorrigeHorasUnica()}catch(e){}},1500);
+function applyGate(){setTimeout(()=>{try{mlAplicar()}catch(e){}},0);setTimeout(()=>{try{viaLimpiezaUnica();viaCorrigeHorasUnica();costosMuellajeUnica()}catch(e){}},1500);
   const ok=OWNER||GATE==='ok';document.body.classList.toggle('locked',!ok);$('#gate').hidden=ok;
   $('#navAcc').textContent=OWNER?'Accesos y colegas':'Mi acceso';{const s=$('#ajAccSub');if(s)s.textContent=OWNER?'Invitar, dar acceso, permisos y GitHub':'Su permiso, vencimiento y código';const t=$('#accTit');if(t)t.textContent=OWNER?'Accesos y colegas':'Mi acceso'}const pm=PM();document.body.classList.toggle('con-viajes',!!(ok&&(OWNER||(LIC&&LIC.k&&(pm.v||pm.a||pm.s)))));document.body.classList.toggle('con-est',!!(ok&&(OWNER||(LIC&&LIC.k&&pm.s))));document.body.classList.toggle('con-mat',!!(ok&&pm.m>0));document.body.classList.toggle('sin-c',!pm.c);document.body.classList.toggle('sin-t',!pm.t);
   {const vis={pf:pm.c>0,tar:pm.t>0,his:pm.m>0,via:puedeVia()};const cur=(document.querySelector('.view.on')||{}).id||'';const cv=cur.replace('v-','').replace('prev','pf');if(ok&&cv&&vis[cv]===false){const f=['pf','tar','his','via'].find(x=>vis[x]);show(f||'aju')}}
@@ -1567,13 +1567,13 @@ const COSTO_DEF={personal:[],emb:[
   {id:'hsa',n:'Motonave Hilario Sánchez',tipo:'mot',seg:0,dep:0,gal:11,mot:2,gen:1,genH:2,crew:[]},
   {id:'res',n:'Motonave Río Escondido',tipo:'mot',seg:0,dep:0,gal:11,mot:2,gen:1,genH:2,crew:[]}],
  par:{diesel:168,desay:100,alm:130,cena:120,hosp:700,unif:4500,botas:3600,bonoCap:1000,bonoOtro:750,inss:22.5,inatec:2,
-  mu:[{f:'2026-10-01',B:647.43,C:575}],
+  mu:[{f:'2026-10-01',B:687.43,C:575}],
   lub:[{n:'Lubricante (10 gal, cada 250 h)',p:5773.01,h:250},{n:'Filtro de diésel (cada 250 h)',p:1299,h:250},{n:'Filtro de aire (cada 250 h)',p:0,h:250},{n:'Filtro de aceite (cada 250 h)',p:0,h:250}]}};
 const ROLES={cap:'Capitán / patrón',maq:'Maquinista',mar:'Marino',otr:'Otro'};
 const rolDe=c=>/patr|capit/i.test(c)?'cap':/maquin/i.test(c)?'maq':/marin/i.test(c)?'mar':'otr';
 let COSTOS=null;
 function cargarCostos(){const own=ls.get('epn_costos',null);COSTOS=OWNER?(own||JSON.parse(JSON.stringify(COSTO_DEF))):ls.get('epn_costos_rx',null);
-  if(COSTOS&&OWNER&&!Array.isArray((COSTOS.par||{}).mu)){COSTOS.par=COSTOS.par||{};const b=+COSTOS.par.muBF,c=+COSTOS.par.muCI;COSTOS.par.mu=(b||c)?[{f:'2026-10-01',B:b||647.43,C:c||575}]:JSON.parse(JSON.stringify(COSTO_DEF.par.mu));ls.set('epn_costos',COSTOS);ls.set('epn_costos_pend',true)}
+  if(COSTOS&&OWNER&&!Array.isArray((COSTOS.par||{}).mu)){COSTOS.par=COSTOS.par||{};const b=+COSTOS.par.muBF,c=+COSTOS.par.muCI;COSTOS.par.mu=(b||c)?[{f:'2026-10-01',B:b||687.43,C:c||575}]:JSON.parse(JSON.stringify(COSTO_DEF.par.mu));ls.set('epn_costos',COSTOS);ls.set('epn_costos_pend',true)}
   if(COSTOS){COSTOS.par={...COSTO_DEF.par,...(COSTOS.par||{})};COSTOS.emb=COSTOS.emb||[];COSTOS.personal=COSTOS.personal||[];matInit();COSTOS.emb.forEach(e=>{if(e.mot==null)e.mot=e.tipo==='mot'?2:1;if(e.gen==null)e.gen=e.tipo==='mot'?1:0;if(e.genH==null)e.genH=2})}
   if(OWNER&&COSTOS&&(COSTOS.matEd||[]).length&&!ls.get('epn_mated_v2',false)){ls.set('epn_mated_v2',true);const sel=Object.values(ls.get(COL_KEY,{})||{}).filter(c=>COSTOS.matEd.includes(c.i));COSTOS.matEdD=sel.map(c=>c.d).filter(Boolean);COSTOS.matEdN=sel.map(c=>norm(c.n||''));ls.set('epn_costos',COSTOS);ls.set('epn_costos_pend',true)}
   if(OWNER&&COSTOS&&!ls.get('epn_mat_pub_v1',false)){ls.set('epn_mat_pub_v1',true);ls.set('epn_costos_pend',true)}
@@ -2037,19 +2037,30 @@ function viaPdf(){const R=viaResumenPer(),t=R.tot;if(!t.n){toast(VIA_RG?'No hay 
 
 /* ===== Informe ejecutivo de viaje redondo (ida Bluefields → Corn Island + regreso), con estadía en Corn Island si la hay ===== */
 let VIA_EJ=null;
-const VIA_GR=['Combustible y lubricantes','Horas extras','Viáticos','Muellaje','Otros gastos','Costos fijos del mes (asignados)'];
+const VIA_GR=['Combustible y lubricantes','Horas extras','Viáticos','Salarios','Prestaciones sociales','Muellaje','Otros gastos','Costos fijos del mes (asignados)'];
+const EJ_NOM=g=>g==='Costos fijos del mes (asignados)'?'Otros costos fijos (asignados)':(PIE_NOM[g]||g);
+/* Salario diario de la tripulación (salario mensual ÷ 30) y sus prestaciones: vacaciones y aguinaldo (2/12) e INSS patronal + INATEC sobre salario y vacaciones */
+function viaSalDia(crew,n){const par=COSTOS.par;let sm=crew.reduce((s,c)=>s+salTot(c.p),0);if(n!=null&&crew.length&&n!==crew.length)sm=sm/crew.length*n;
+  const pre=sm/12*2+(sm+sm/12)*(par.inss+par.inatec)/100;return{sm,sal:Math.round(sm/30*100)/100,pre:Math.round(pre/30*100)/100}}
 const viaAddDia=(f,n)=>{const d=new Date(f+'T12:00');d.setDate(d.getDate()+n);return kd(d)};
 function viaEstadia(ida,vue){const dias=[];for(let f=viaAddDia(ida.f,1);f<vue.f;f=viaAddDia(f,1))dias.push(f);if(!dias.length)return null;
-  const par=COSTOS.par,nAuto=viaCrew(ida).length;const n=VIA_EJ&&VIA_EJ.n!==''&&VIA_EJ.n!=null&&!isNaN(+VIA_EJ.n)?+VIA_EJ.n:nAuto;
-  const tar=VIA_EJ&&VIA_EJ.mu!==''&&VIA_EJ.mu!=null&&!isNaN(+VIA_EJ.mu)?+VIA_EJ.mu:(+ls.get('epn_mu_est',570)||570);
+  const par=COSTOS.par,crew=viaCrew(ida),nAuto=crew.length;const n=VIA_EJ&&VIA_EJ.n!==''&&VIA_EJ.n!=null&&!isNaN(+VIA_EJ.n)?+VIA_EJ.n:nAuto;
+  const tar=VIA_EJ&&VIA_EJ.mu!==''&&VIA_EJ.mu!=null&&!isNaN(+VIA_EJ.mu)?+VIA_EJ.mu:(+muTarifa(ida.f).C||575);
+  const hf=!!(VIA_EJ&&VIA_EJ.hf),ho=hf?0:par.hosp;
   const fin=dias.filter(f=>{const w=new Date(f+'T12:00').getDay();return w===0||w===6}).length,sem=dias.length-fin;
-  const dFin=par.desay+par.alm+par.cena+par.hosp,dSem=par.desay+par.cena+par.hosp;const via=n*(fin*dFin+sem*dSem),mu=dias.length*tar;
-  return{dias,n,nAuto,tar,fin,sem,dFin,dSem,via,mu,gas:via+mu,motivo:(VIA_EJ&&VIA_EJ.mot!=null?VIA_EJ.mot:'Suspensión de zarpe')}}
+  const dFin=par.desay+par.alm+par.cena+ho,dSem=par.desay+par.cena+ho;const via=n*(fin*dFin+sem*dSem),mu=dias.length*tar;
+  const SD=viaSalDia(crew,n),sal=Math.round(dias.length*SD.sal*100)/100,pre=Math.round(dias.length*SD.pre*100)/100;
+  return{dias,n,nAuto,tar,fin,sem,dFin,dSem,hf,via,mu,salD:SD.sal,preD:SD.pre,sm:SD.sm,sal,pre,gas:via+mu+sal+pre,motivo:(VIA_EJ&&VIA_EJ.mot!=null?VIA_EJ.mot:'Suspensión de zarpe')}}
 function viaEjDatos(){if(!COSTOS)return null;const L=viaLista();const ida=L.find(x=>x.id===(VIA_EJ&&VIA_EJ.i)),vue=L.find(x=>x.id===(VIA_EJ&&VIA_EJ.v));if(!ida||!vue)return null;
-  const parte=(v,nom)=>{const c=viaCalc(v,L);const g=k=>c.R.filter(x=>x.g===k).reduce((s,x)=>s+x.m,0);const ich=v.dir==='cha'?(+v.ich||0):0;
-    return{nom,v,c,bol:c.bolC,car:+v.car||0,eq:c.eqC,oi:c.oiC+ich,ing:c.ing,G:VIA_GR.map(g),gas:c.gas,ut:c.ut,np:+v.np||0,tur:+v.tur||0,hn:c.hn,ton:viaTon(v)}};
+  /* En este informe los salarios se cuentan por día (de la ida al regreso) en lugar del reparto mensual, para no contarlos dos veces */
+  const esSal=x=>x.fx&&(/^Salarios \(/.test(x.c)||x.c==='Vacaciones y aguinaldo'||x.c==='INSS patronal e INATEC');
+  const parte=(v,nom)=>{const c=viaCalc(v,L);const cr=viaCrew(v),SD=viaSalDia(cr);const R=c.R.filter(x=>!esSal(x));
+    R.push({g:'Salarios',c:'Salario del día ('+cr.length+' tripulante'+(cr.length===1?'':'s')+')',d:'C$ '+fmt(SD.sm)+' mensual ÷ 30',m:SD.sal});
+    R.push({g:'Prestaciones sociales',c:'Vacaciones, aguinaldo, INSS patronal e INATEC del día',d:'Vacaciones y aguinaldo (2/12) + INSS patronal e INATEC, ÷ 30',m:SD.pre});
+    const g=k=>R.filter(x=>x.g===k).reduce((s,x)=>s+x.m,0);const ich=v.dir==='cha'?(+v.ich||0):0;const gas=R.reduce((s,x)=>s+x.m,0);
+    return{nom,v,c,R,bol:c.bolC,car:+v.car||0,eq:c.eqC,oi:c.oiC+ich,ing:c.ing,G:VIA_GR.map(g),gas,ut:c.ing-gas,np:+v.np||0,tur:+v.tur||0,hn:c.hn,ton:viaTon(v)}};
   const A=parte(ida,'Ida'),B=parte(vue,'Regreso');const E=viaEstadia(ida,vue);const P=[A];
-  if(E)P.push({nom:'Estadía',est:E,bol:0,car:0,eq:0,oi:0,ing:0,G:VIA_GR.map(g=>g==='Viáticos'?E.via:g==='Muellaje'?E.mu:0),gas:E.gas,ut:-E.gas,np:0,tur:0,hn:0,ton:0});P.push(B);
+  if(E)P.push({nom:'Estadía',est:E,bol:0,car:0,eq:0,oi:0,ing:0,G:VIA_GR.map(g=>g==='Viáticos'?E.via:g==='Muellaje'?E.mu:g==='Salarios'?E.sal:g==='Prestaciones sociales'?E.pre:0),gas:E.gas,ut:-E.gas,np:0,tur:0,hn:0,ton:0});P.push(B);
   const S=k=>P.reduce((s,x)=>s+x[k],0);const T={nom:'Total',bol:S('bol'),car:S('car'),eq:S('eq'),oi:S('oi'),ing:S('ing'),G:VIA_GR.map((_,i)=>P.reduce((s,x)=>s+x.G[i],0)),gas:S('gas'),ut:S('ut'),np:S('np'),tur:S('tur'),hn:S('hn'),ton:S('ton')};
   T.mg=T.ing?T.ut/T.ing*100:0;P.forEach(x=>x.mg=x.ing?x.ut/x.ing*100:0);
   /* informativo: viajes programados (mié/jue/sáb/dom) no realizados durante la estadía, ingreso medio de los 60 días previos */
@@ -2075,7 +2086,7 @@ function viaEjPdf(){const X=viaEjDatos();if(!X){toast('Elija el viaje de ida y e
   head();d.text(44,y+10,'INGRESOS',{size:7.6,bold:true,color:NAVY});y+=14;
   [['Pasajes','bol'],['Carga','car'],['Equipaje extra','eq'],['Otros ingresos','oi']].forEach(([n,k])=>{if(T[k])fila(n,P.map(x=>x[k]),T[k],{ind:1})});
   fila('Total ingresos',P.map(x=>x.ing),T.ing,{b:1,bg:'#eef4fb'});y+=4;d.text(44,y+10,'GASTOS',{size:7.6,bold:true,color:NAVY});y+=14;
-  VIA_GR.forEach((g,i)=>{if(T.G[i])fila(PIE_NOM[g]||g,P.map(x=>x.G[i]),T.G[i],{ind:1})});
+  VIA_GR.forEach((g,i)=>{if(T.G[i])fila(EJ_NOM(g),P.map(x=>x.G[i]),T.G[i],{ind:1})});
   fila('Total gastos',P.map(x=>x.gas),T.gas,{b:1,bg:'#eef4fb'});y+=4;
   fila('UTILIDAD',P.map(x=>x.ut),T.ut,{b:1,bg:ok?'#e6f4ea':'#fdecea',col:ok?'#1e6b34':'#b42318'});y+=10;
   d.text(40,y+8,'Ingresos frente a gastos',{size:9.5,bold:true,color:NAVY});y+=18;const mx=Math.max(T.ing,T.gas,1),bw=330;
@@ -2083,21 +2094,22 @@ function viaEjPdf(){const X=viaEjDatos();if(!X){toast('Elija el viaje de ida y e
     if(o.ing)d.rect(120,y,bw*o.ing/mx,9,'#2e7d4f');d.text(126+bw*o.ing/mx,y+8,'Ingresos '+fmt(o.ing),{size:7.2,color:GRY});
     d.rect(120,y+11,Math.max(1,bw*o.gas/mx),9,'#c0392b');d.text(126+bw*o.gas/mx,y+19,'Gastos '+fmt(o.gas),{size:7.2,color:GRY});y+=28});y+=6;
   d.text(40,y+8,'Datos operativos',{size:9.5,bold:true,color:NAVY});y+=16;
-  P.forEach(o=>{if(o.est){const E=o.est;d.text(46,y+8,'Estadía en Corn Island'+(E.motivo?' · '+E.motivo:''),{size:8.2,bold:true,color:'#1a1a1a'});
+  P.forEach(o=>{if(y>(o.est?690:712)){d.page();y=pdfHeader(d,'INFORME EJECUTIVO (continuación)',sub)}if(o.est){const E=o.est;d.text(46,y+8,'Estadía en Corn Island'+(E.motivo?' · '+E.motivo:''),{size:8.2,bold:true,color:'#1a1a1a'});
       d.text(46,y+19,viaEjEstTxt(E),{size:7.6,color:GRY});
       d.text(46,y+29,'Viáticos por persona: fin de semana C$ '+fmt(E.dFin)+' × '+E.fin+' + entre semana C$ '+fmt(E.dSem)+' × '+E.sem+' = C$ '+fmt(E.fin*E.dFin+E.sem*E.dSem)+' × '+E.n+' tripulante(s) = '+money(E.via,'NIO'),{size:7.6,color:GRY});
-      d.text(46,y+39,'Muellaje por estadía: '+E.dias.length+' día(s) × C$ '+fmt(E.tar)+' = '+money(E.mu,'NIO')+' · sin ingresos durante la estadía',{size:7.6,color:GRY});y+=48;return}
+      d.text(46,y+39,'Salarios: '+E.dias.length+' día(s) × C$ '+fmt(E.salD)+' diario = '+money(E.sal,'NIO')+' · prestaciones '+E.dias.length+' × C$ '+fmt(E.preD)+' = '+money(E.pre,'NIO'),{size:7.6,color:GRY});
+      d.text(46,y+49,'Muellaje por estadía: '+E.dias.length+' día(s) × C$ '+fmt(E.tar)+' = '+money(E.mu,'NIO')+(E.hf?' · hospedaje facilitado por la EPN':'')+' · sin ingresos durante la estadía',{size:7.6,color:GRY});y+=58;return}
     const v=o.v;d.text(46,y+8,(o.nom+' · '+viaEjF(v)+' · '+VIA_DIR[v.dir]).replace(/→/g,'–'),{size:8.2,bold:true,color:'#1a1a1a'});
     d.text(46,y+19,('Salida – llegada: '+viaEjH(v)+' · '+fq(Math.round(o.hn*100)/100)+' h navegación · '+o.np+' boletos'+(o.tur?' ('+o.tur+' turistas)':'')+' · carga '+fq(Math.round(o.ton*100)/100)+' TM'+(o.c.emb?' · '+o.c.emb.n:'')).replace(/→/g,'–'),{size:7.6,color:GRY});y+=28});y+=4;
   if(y>640){d.page();y=pdfHeader(d,'INFORME EJECUTIVO (continuación)',sub)}
   const con=[];if(E){con.push(`Del ${fC(ida.f)} al ${fC(vue.f)}, incluida la estadía de ${E.dias.length} días en Corn Island${E.motivo?' por '+E.motivo.toLowerCase():''}, el resultado fue ${ok?'una utilidad':'una pérdida'} de ${money(Math.abs(T.ut),'NIO')} sobre ingresos de ${money(T.ing,'NIO')}.`);
-      con.push(`La estadía costó ${money(E.gas,'NIO')} (viáticos ${money(E.via,'NIO')} y muellaje ${money(E.mu,'NIO')}), sin generar ingresos; los dos viajes, sin la estadía, habrían dejado ${money(T.ut+E.gas,'NIO')}.`);
+      con.push(`La estadía costó ${money(E.gas,'NIO')} (viáticos ${money(E.via,'NIO')}, salarios y prestaciones ${money(E.sal+E.pre,'NIO')} y muellaje ${money(E.mu,'NIO')}), sin generar ingresos; los dos viajes, sin la estadía, habrían dejado ${money(T.ut+E.gas,'NIO')}.`);
       if(perd&&perd.n)con.push(`Además, no se realizaron ${perd.n} viaje(s) programado(s) durante la estadía. Como referencia, con el ingreso medio de ${money(perd.prom,'NIO')} por viaje de los 60 días previos, se dejaron de percibir unos ${money(perd.est,'NIO')} (dato informativo, no incluido en el resultado).`)}
   else{const mej=P[0].ut>=P[1].ut?0:1;con.push(`El viaje redondo del ${fC(ida.f)} al ${fC(vue.f)} ${ok?'generó una utilidad':'tuvo una pérdida'} de ${money(Math.abs(T.ut),'NIO')}, con un margen de ${fq(Math.round(T.mg*10)/10)} % sobre ingresos de ${money(T.ing,'NIO')}.`);
       con.push(`El tramo de ${mej?'regreso':'ida'} tuvo el mejor resultado (${money(P[mej].ut,'NIO')}); el de ${mej?'ida':'regreso'} dejó ${money(P[1-mej].ut,'NIO')}.`)}
-  {const i=T.G.indexOf(Math.max(...T.G));con.push(`El mayor gasto fue ${(PIE_NOM[VIA_GR[i]]||VIA_GR[i]).toLowerCase()}: ${money(T.G[i],'NIO')} (${T.ing?fq(Math.round(T.G[i]/T.ing*1000)/10):'—'} % del ingreso).`)}
+  {const i=T.G.indexOf(Math.max(...T.G));con.push(`El mayor gasto fue ${EJ_NOM(VIA_GR[i]).toLowerCase()}: ${money(T.G[i],'NIO')} (${T.ing?fq(Math.round(T.G[i]/T.ing*1000)/10):'—'} % del ingreso).`)}
   d.text(40,y+8,'Conclusión',{size:9.5,bold:true,color:NAVY});y+=16;con.forEach(s=>d.wrap(s,8.4,false,532).forEach(l=>{d.text(40,y+8,l,{size:8.4,color:'#1a1a1a'});y+=11}));y+=6;
-  ['Ingresos reales registrados en cada viaje. Gastos variables por horas reales de navegación, horas extras, viáticos, muellaje y otros gastos; costos fijos del mes repartidos entre los viajes programados de cada mes.'+(E?' La estadía suma solo viáticos y muellaje diario en Corn Island.':'')].forEach(s=>d.wrap('• '+s,7.6,false,532).forEach(l=>{d.text(40,y+8,l,{size:7.6,color:GRY});y+=10}));
+  ['Ingresos reales registrados en cada viaje. Gastos variables por horas reales de navegación, horas extras, viáticos, muellaje y otros gastos; salarios y prestaciones de la tripulación por cada día, de la ida al regreso (salario mensual ÷ 30); los demás costos fijos del mes se reparten entre los viajes programados. Viáticos según la tabla de la cláusula 26 del convenio colectivo.'+(E?' La estadía suma viáticos, salarios, prestaciones y muellaje diario en Corn Island.':'')].forEach(s=>d.wrap('• '+s,7.6,false,532).forEach(l=>{d.text(40,y+8,l,{size:7.6,color:GRY});y+=10}));
   pdfFooters(d,'Documento interno · Informe ejecutivo de viaje · Empresa Portuaria Nacional · APBB');
   abrirVisor(d,'Informe-ejecutivo-viaje-'+ida.f+'_'+vue.f+'.pdf','Informe ejecutivo · '+fC(ida.f)+' al '+fC(vue.f))}
 function viaEjXls(){const X=viaEjDatos();if(!X){toast('Elija el viaje de ida y el de regreso');return}const {P,T,E,ida,vue}=X;const NC=P.length;
@@ -2107,7 +2119,7 @@ function viaEjXls(){const X=viaEjDatos();if(!X){toast('Elija el viaje de ida y e
   const ri=[['Pasajes','bol'],['Carga','car'],['Equipaje extra','eq'],['Otros ingresos','oi']].map(([n,k])=>linea(n,P.map(x=>x[k]),T[k]));
   const tot=(n,rs,vals,tv)=>{const r=rows.length+1;rows.push([BT(n),...P.map((x,i)=>F(`SUM(${col(i)}${rs[0]}:${col(i)}${rs[rs.length-1]})`,vals[i],3)),F(`SUM(${cT}${rs[0]}:${cT}${rs[rs.length-1]})`,tv,3),null]);return r};
   const rTI=tot('Total ingresos',ri,P.map(x=>x.ing),T.ing);
-  const rg=VIA_GR.map((g,i)=>linea(PIE_NOM[g]||g,P.map(x=>x.G[i]),T.G[i]));const rTG=tot('Total gastos',rg,P.map(x=>x.gas),T.gas);
+  const rg=VIA_GR.map((g,i)=>linea(EJ_NOM(g),P.map(x=>x.G[i]),T.G[i]));const rTG=tot('Total gastos',rg,P.map(x=>x.gas),T.gas);
   const rU=rows.length+1;rows.push([BT('Utilidad'),...P.map((x,i)=>F(`${col(i)}${rTI}-${col(i)}${rTG}`,x.ut,3)),F(`${cT}${rTI}-${cT}${rTG}`,T.ut,3),null]);
   rows.push(['Margen',...P.map((x,i)=>F(`IF(${col(i)}${rTI}=0,0,${col(i)}${rU}/${col(i)}${rTI})`,x.mg/100,4)),F(`IF(${cT}${rTI}=0,0,${cT}${rU}/${cT}${rTI})`,T.mg/100,4),'']);
   rows.forEach((r,i)=>{if(i>=4&&r.length===NC+3&&r[NC+2]===null){const tv=r[NC+1]&&r[NC+1].v||0;r[NC+2]=F(`IF($${cT}$${rTI}=0,0,${cT}${i+1}/$${cT}$${rTI})`,T.ing?tv/T.ing:0,4)}});
@@ -2121,11 +2133,14 @@ function viaEjXls(){const X=viaEjDatos();if(!X){toast('Elija el viaje de ida y e
   if(E){const er=[[{v:'Estadía en Corn Island'+(E.motivo?' · '+E.motivo:''),s:6}],[viaEjEstTxt(E)],[],[H('Parámetro'),H('Valor')]];
     er.push(['Tripulantes',E.n]);const rN=er.length;er.push(['Días de fin de semana (sáb. y dom.)',E.fin]);const rF=er.length;er.push(['Días entre semana',E.sem]);const rS=er.length;
     er.push(['Viático diario fin de semana (desayuno, almuerzo, cena y hospedaje)',E.dFin]);const rDF=er.length;er.push(['Viático diario entre semana (desayuno, cena y hospedaje)',E.dSem]);const rDS=er.length;
-    er.push(['Muellaje diario Corn Island',E.tar]);const rM=er.length;er.push([]);er.push([H('Gasto de estadía'),H('Monto (C$)')]);
-    er.push(['Viáticos',F(`B${rN}*(B${rF}*B${rDF}+B${rS}*B${rDS})`,E.via,3)]);const rV=er.length;er.push(['Muellaje',F(`(B${rF}+B${rS})*B${rM}`,E.mu,3)]);const rMu=er.length;er.push([BT('Total estadía'),F(`B${rV}+B${rMu}`,E.gas,3)]);
-    er.push([]);er.push([H('Fecha'),H('Día'),H('Tipo'),H('Viáticos (C$)'),H('Muellaje (C$)')]);const r0=er.length+1;E.dias.forEach(f=>{const w=new Date(f+'T12:00').getDay();const fs=w===0||w===6;er.push([f,DIAS[w],fs?'Fin de semana':'Entre semana',E.n*(fs?E.dFin:E.dSem),E.tar])});
-    er.push([BT('Total'),'','',F(`SUM(D${r0}:D${er.length})`,E.via,3),F(`SUM(E${r0}:E${er.length})`,E.mu,3)]);sheets.push({n:'Estadía',rows:er,w:[52,14,16,16,16]})}
-  const det=[[H('Tramo'),H('Fecha'),H('Rubro'),H('Concepto'),H('Cálculo'),H('Monto (C$)')]];P.forEach(o=>{if(o.c)o.c.R.forEach(x=>det.push([o.nom,o.v.f,PIE_NOM[x.g]||x.g,x.c,x.d,x.m]));else{det.push(['Estadía',E.dias[0]+' a '+E.dias[E.dias.length-1],'Viáticos','Viáticos de estadía',viaEjEstTxt(E),E.via]);det.push(['Estadía','','Muellaje','Muellaje por estadía',E.dias.length+' × C$ '+fmt(E.tar),E.mu])}});
+    er.push(['Muellaje diario Corn Island',E.tar]);const rM=er.length;er.push(['Salario diario de la tripulación (salarios mensuales ÷ 30)',E.salD]);const rSD=er.length;er.push(['Prestaciones diarias (vacaciones, aguinaldo, INSS patronal, INATEC)',E.preD]);const rPD=er.length;
+    er.push([]);er.push([H('Gasto de estadía'),H('Monto (C$)')]);
+    er.push(['Viáticos',F(`B${rN}*(B${rF}*B${rDF}+B${rS}*B${rDS})`,E.via,3)]);const rV=er.length;er.push(['Salarios',F(`(B${rF}+B${rS})*B${rSD}`,E.sal,3)]);const rSa=er.length;er.push(['Prestaciones sociales',F(`(B${rF}+B${rS})*B${rPD}`,E.pre,3)]);const rPr=er.length;
+    er.push(['Muellaje',F(`(B${rF}+B${rS})*B${rM}`,E.mu,3)]);const rMu=er.length;er.push([BT('Total estadía'),F(`B${rV}+B${rSa}+B${rPr}+B${rMu}`,E.gas,3)]);
+    er.push([]);er.push([H('Fecha'),H('Día'),H('Tipo'),H('Viáticos (C$)'),H('Salarios (C$)'),H('Prestaciones (C$)'),H('Muellaje (C$)'),H('Total del día (C$)')]);const r0=er.length+1;
+    E.dias.forEach(f=>{const w=new Date(f+'T12:00').getDay();const fs=w===0||w===6;const r=er.length+1;const vi=E.n*(fs?E.dFin:E.dSem);er.push([f,DIAS[w],fs?'Fin de semana':'Entre semana',vi,E.salD,E.preD,E.tar,F(`SUM(D${r}:G${r})`,vi+E.salD+E.preD+E.tar)])});
+    const r1=er.length;er.push([BT('Total'),'','',...['D','E','F','G'].map((c,i)=>F(`SUM(${c}${r0}:${c}${r1})`,[E.via,E.sal,E.pre,E.mu][i],3)),F(`SUM(H${r0}:H${r1})`,E.gas,3)]);sheets.push({n:'Estadía',rows:er,w:[52,14,16,15,15,15,15,16]})}
+  const det=[[H('Tramo'),H('Fecha'),H('Rubro'),H('Concepto'),H('Cálculo'),H('Monto (C$)')]];P.forEach(o=>{if(o.c)o.R.forEach(x=>det.push([o.nom,o.v.f,EJ_NOM(x.g),x.c,x.d,x.m]));else{det.push(['Estadía',E.dias[0]+' a '+E.dias[E.dias.length-1],'Viáticos','Viáticos de estadía',viaEjEstTxt(E)+(E.hf?' · hospedaje facilitado por la EPN':''),E.via]);det.push(['Estadía','','Salarios','Salarios de la tripulación',E.dias.length+' × C$ '+fmt(E.salD),E.sal]);det.push(['Estadía','','Prestaciones sociales','Vacaciones, aguinaldo, INSS patronal e INATEC',E.dias.length+' × C$ '+fmt(E.preD),E.pre]);det.push(['Estadía','','Muellaje','Muellaje por estadía',E.dias.length+' × C$ '+fmt(E.tar),E.mu])}});
   det.push([{v:'Total',s:5},'','','','',{f:`SUM(F2:F${det.length})`,v:T.gas,s:3}]);sheets.push({n:'Detalle de gastos',rows:det,w:[10,22,22,40,52,14]});
   const blob=new Blob([xlsx(sheets)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   verExcel(blob,'Informe-ejecutivo-viaje-'+ida.f+'_'+vue.f+'.xlsx','Informe ejecutivo de viaje')}
@@ -2138,17 +2153,20 @@ function viaEjHtml(){const L=viaLista().filter(x=>x.dir==='ida'||x.dir==='vue').
    <p class="sm" style="margin:0 0 8px">Ingresos frente a gastos del viaje redondo: la ida a Corn Island y el regreso, aunque sean en fechas distintas. Si el barco se quedó en Corn Island, se suma el costo de la estadía.</p>
    <label>Ida (Bluefields → Corn Island)</label><select data-vej="i">${op(I,VIA_EJ.i)}</select>
    <label style="margin-top:8px">Regreso (Corn Island → Bluefields)</label><select data-vej="v">${op(V,VIA_EJ.v)}</select>
-   ${E?`<div class="notice" style="margin-top:10px;font-size:13px"><b>Estadía en Corn Island:</b> ${esc(viaEjEstTxt(E))}.<br>Viáticos ${esc(money(E.via,'NIO'))} · muellaje ${esc(money(E.mu,'NIO'))} · total ${esc(money(E.gas,'NIO'))}</div>
-   <div class="grid" style="margin-top:8px"><div><label>Motivo</label><input data-vej="mot" value="${esc(E.motivo)}"></div><div><label>Tripulantes en estadía</label><input data-vej="n" inputmode="numeric" value="${esc(VIA_EJ.n!=null&&VIA_EJ.n!==''?VIA_EJ.n:E.nAuto)}"></div><div><label>Muellaje diario Corn Island (C$)</label><input data-vej="mu" inputmode="decimal" value="${esc(E.tar)}"></div></div>`:''}
+   ${E?`<div class="notice" style="margin-top:10px;font-size:13px"><b>Estadía en Corn Island:</b> ${esc(viaEjEstTxt(E))}.<br>Viáticos ${esc(money(E.via,'NIO'))} · salarios ${esc(money(E.sal,'NIO'))} · prestaciones ${esc(money(E.pre,'NIO'))} · muellaje ${esc(money(E.mu,'NIO'))} · total ${esc(money(E.gas,'NIO'))}${E.sm?'':'<br><b>Atención:</b> la embarcación no tiene tripulación con salario registrado; los salarios salen en cero.'}</div>
+   <div class="grid" style="margin-top:8px"><div><label>Motivo</label><input data-vej="mot" value="${esc(E.motivo)}"></div><div><label>Tripulantes en estadía</label><input data-vej="n" inputmode="numeric" value="${esc(VIA_EJ.n!=null&&VIA_EJ.n!==''?VIA_EJ.n:E.nAuto)}"></div><div><label>Muellaje diario Corn Island (C$)</label><input data-vej="mu" inputmode="decimal" value="${esc(E.tar)}"></div></div>
+   <label class="chk" style="margin-top:6px"><input type="checkbox" data-vej="hf"${E.hf?' checked':''}> La EPN facilitó el hospedaje (casa de protocolo): no se paga hospedaje</label>`:''}
    <div class="row" style="flex-wrap:nowrap;margin-top:10px"><button class="btn2" data-vejpdf style="flex:1">Informe PDF</button><button class="btn2" data-vejxls style="flex:1">Excel</button></div></div></details>`}
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.vej||!t.closest('#viaBox'))return;VIA_EJ=VIA_EJ||{};const k=t.dataset.vej;VIA_EJ[k]=t.value;
-  if(k==='mu'&&t.value!==''&&!isNaN(+t.value))ls.set('epn_mu_est',+t.value);
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.vej||!t.closest('#viaBox'))return;VIA_EJ=VIA_EJ||{};const k=t.dataset.vej;VIA_EJ[k]=t.type==='checkbox'?t.checked:t.value;
   if(k==='i'){const ida=viaLista().find(x=>x.id===t.value);const s=viaLista().filter(x=>x.dir==='vue'&&ida&&x.f>=ida.f).sort((a,b)=>a.f.localeCompare(b.f));if(s[0])VIA_EJ.v=s[0].id}
   if(k==='i'||k==='v'){VIA_EJ.n=null}renderVia()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vejpdf],[data-vejxls]');if(!b||!b.closest('#viaBox'))return;b.hasAttribute('data-vejxls')?viaEjXls():viaEjPdf()});
 /* Posibles duplicados: misma fecha, sentido y embarcación (no chárter) */
 function viaDuplicados(l){const m={};(l||viaLista()).filter(x=>x.dir!=='cha').forEach(x=>{const k=x.f+'|'+x.dir+'|'+(x.emb||'');(m[k]=m[k]||[]).push(x)});return Object.values(m).filter(g=>g.length>1)}
 /* Corrección única: horas de la tarde registradas como de la madrugada (formato 12 h) */
+/* Ajuste único de la tarifa vigente de muellaje al monto real pagado: Bluefields C$ 687.43 y Corn Island C$ 575.00 */
+function costosMuellajeUnica(){try{if(!OWNER||!COSTOS||ls.get('epn_mig_108'))return;const l=(COSTOS.par.mu||[]).filter(x=>x&&x.f).sort((a,b)=>a.f.localeCompare(b.f));const t=l[l.length-1];
+  if(t&&(+t.B!==687.43||+t.C!==575)){t.B=687.43;t.C=575;guardarCostos()}ls.set('epn_mig_108',1)}catch(e){}}
 function viaCorrigeHorasUnica(){try{if(!OWNER||ls.get('epn_mig_104'))return;
   const FIX={vmwtbb1t7e1ue:[[1,'lle','03:55','15:55']],vmwtbdea3tpfd:[[0,'lle','03:10','15:10'],[1,'sal','03:40','15:40'],[1,'lle','03:55','15:55']],vmxgdgj8x3klc:[[0,'lle','04:25','16:25'],[1,'sal','04:55','16:55'],[1,'lle','05:10','17:10']]};
   const l=ls.get('epn_viajes',[])||[];let n=0;l.forEach(v=>{const f=FIX[v.id];if(!f||!v.tr)return;let c=0;f.forEach(([i,k,de,a])=>{if(v.tr[i]&&v.tr[i][k]===de){v.tr[i][k]=a;c++}});if(c){v.u=new Date().toISOString();n++}});
