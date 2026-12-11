@@ -988,7 +988,7 @@ const permNom=x=>{const m=permDe(x);const f=PERF.find(([,,q])=>Object.keys(q).ev
 const permLista=m=>MODS.filter(([k])=>m[k]).map(([k,n,L])=>n+': '+L[m[k]]).join(' · ')+(disenoClasico(m)&&!m.d?' · Diseño clásico':'');
 function PM(){if(OWNER)return{...PALL};if(!LIC)return{c:0,t:0,m:0,v:0,a:0,s:0,k:0,n:0};const m=permDe(LIC);if(!LIC.k){m.m=m.v=m.a=m.s=m.k=0}return m}
 const soloTar=()=>!OWNER&&!!LIC&&PM().t===1;
-const APP_VER='2026.12.10-104';
+const APP_VER='2026.12.10-105';
 const PROPIA=(location.protocol==='https:'||location.hostname==='localhost')&&!/claude|anthropic/.test(location.host);
 const APP_URL=PROPIA?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/7AcPU1vphwEge28NBnf9bf';
 const PUB={"kty":"EC","crv":"P-256","x":"u1Q346uQFifVDnPxkBkOf50Q36r3YoBfzI4nWUkLoOA","y":"c8OmpTkciQ8QgwaQKs3duPTT8n8tO4_cZqVq17yCV1o"};
@@ -2015,78 +2015,116 @@ function viaPdf(){const R=viaResumenPer(),t=R.tot;if(!t.n){toast(VIA_RG?'No hay 
   pdfFooters(d,'Documento interno · Análisis de rentabilidad de viajes regulares · Empresa Portuaria Nacional · APBB');
   abrirVisor(d,'Viajes-regulares-'+viaPerArch()+'.pdf','Viajes regulares · '+viaPerTxt())}
 
-/* ===== Informe ejecutivo de viaje redondo (ida Bluefields → Corn Island + regreso) ===== */
+/* ===== Informe ejecutivo de viaje redondo (ida Bluefields → Corn Island + regreso), con estadía en Corn Island si la hay ===== */
 let VIA_EJ=null;
 const VIA_GR=['Combustible y lubricantes','Horas extras','Viáticos','Muellaje','Otros gastos','Costos fijos del mes (asignados)'];
-function viaEjDatos(){const L=viaLista();const ida=L.find(x=>x.id===(VIA_EJ&&VIA_EJ.i)),vue=L.find(x=>x.id===(VIA_EJ&&VIA_EJ.v));if(!ida||!vue)return null;
-  const P=[ida,vue].map(v=>{const c=viaCalc(v,L);const g=k=>c.R.filter(x=>x.g===k).reduce((s,x)=>s+x.m,0);const ich=v.dir==='cha'?(+v.ich||0):0;
-    return{v,c,bol:c.bolC,car:+v.car||0,eq:c.eqC,oi:c.oiC+ich,ing:c.ing,G:VIA_GR.map(g),gas:c.gas,ut:c.ut,np:+v.np||0,tur:+v.tur||0,hn:c.hn,ton:viaTon(v)}});
-  const S=k=>P[0][k]+P[1][k];const T={bol:S('bol'),car:S('car'),eq:S('eq'),oi:S('oi'),ing:S('ing'),G:VIA_GR.map((_,i)=>P[0].G[i]+P[1].G[i]),gas:S('gas'),ut:S('ut'),np:S('np'),tur:S('tur'),hn:S('hn'),ton:S('ton')};T.mg=T.ing?T.ut/T.ing*100:0;P.forEach(x=>x.mg=x.ing?x.ut/x.ing*100:0);
-  return{P,T,ida,vue}}
+const viaAddDia=(f,n)=>{const d=new Date(f+'T12:00');d.setDate(d.getDate()+n);return kd(d)};
+function viaEstadia(ida,vue){const dias=[];for(let f=viaAddDia(ida.f,1);f<vue.f;f=viaAddDia(f,1))dias.push(f);if(!dias.length)return null;
+  const par=COSTOS.par,nAuto=viaCrew(ida).length;const n=VIA_EJ&&VIA_EJ.n!==''&&VIA_EJ.n!=null&&!isNaN(+VIA_EJ.n)?+VIA_EJ.n:nAuto;
+  const tar=VIA_EJ&&VIA_EJ.mu!==''&&VIA_EJ.mu!=null&&!isNaN(+VIA_EJ.mu)?+VIA_EJ.mu:(+ls.get('epn_mu_est',570)||570);
+  const fin=dias.filter(f=>{const w=new Date(f+'T12:00').getDay();return w===0||w===6}).length,sem=dias.length-fin;
+  const dFin=par.desay+par.alm+par.cena+par.hosp,dSem=par.desay+par.cena+par.hosp;const via=n*(fin*dFin+sem*dSem),mu=dias.length*tar;
+  return{dias,n,nAuto,tar,fin,sem,dFin,dSem,via,mu,gas:via+mu,motivo:(VIA_EJ&&VIA_EJ.mot!=null?VIA_EJ.mot:'Suspensión de zarpe')}}
+function viaEjDatos(){if(!COSTOS)return null;const L=viaLista();const ida=L.find(x=>x.id===(VIA_EJ&&VIA_EJ.i)),vue=L.find(x=>x.id===(VIA_EJ&&VIA_EJ.v));if(!ida||!vue)return null;
+  const parte=(v,nom)=>{const c=viaCalc(v,L);const g=k=>c.R.filter(x=>x.g===k).reduce((s,x)=>s+x.m,0);const ich=v.dir==='cha'?(+v.ich||0):0;
+    return{nom,v,c,bol:c.bolC,car:+v.car||0,eq:c.eqC,oi:c.oiC+ich,ing:c.ing,G:VIA_GR.map(g),gas:c.gas,ut:c.ut,np:+v.np||0,tur:+v.tur||0,hn:c.hn,ton:viaTon(v)}};
+  const A=parte(ida,'Ida'),B=parte(vue,'Regreso');const E=viaEstadia(ida,vue);const P=[A];
+  if(E)P.push({nom:'Estadía',est:E,bol:0,car:0,eq:0,oi:0,ing:0,G:VIA_GR.map(g=>g==='Viáticos'?E.via:g==='Muellaje'?E.mu:0),gas:E.gas,ut:-E.gas,np:0,tur:0,hn:0,ton:0});P.push(B);
+  const S=k=>P.reduce((s,x)=>s+x[k],0);const T={nom:'Total',bol:S('bol'),car:S('car'),eq:S('eq'),oi:S('oi'),ing:S('ing'),G:VIA_GR.map((_,i)=>P.reduce((s,x)=>s+x.G[i],0)),gas:S('gas'),ut:S('ut'),np:S('np'),tur:S('tur'),hn:S('hn'),ton:S('ton')};
+  T.mg=T.ing?T.ut/T.ing*100:0;P.forEach(x=>x.mg=x.ing?x.ut/x.ing*100:0);
+  /* informativo: viajes programados (mié/jue/sáb/dom) no realizados durante la estadía, ingreso medio de los 60 días previos */
+  let perd=null;if(E){const prog=E.dias.filter(f=>[3,4,6,0].includes(new Date(f+'T12:00').getDay()));const hecho=new Set(L.filter(x=>x.dir!=='cha'&&x.f>ida.f&&x.f<vue.f).map(x=>x.f));const nr=prog.filter(f=>!hecho.has(f));
+    const prev=L.filter(x=>x.dir!=='cha'&&x.f<ida.f&&x.f>=viaAddDia(ida.f,-60));const prom=prev.length?prev.reduce((s,x)=>{const c=viaCalc(x,L);return s+c.ing},0)/prev.length:0;perd={n:nr.length,prom,est:nr.length*prom,nPrev:prev.length}}
+  return{P,T,E,ida,vue,perd}}
 const viaEjF=v=>{const d=new Date(v.f+'T12:00');return DIAS[d.getDay()]+' '+fC(v.f)};
 const viaEjH=v=>{const t=v.tr||[];const a=t[0]||{},b=t[t.length-1]||{};return (a.sal||'—')+' → '+(b.lle||a.lle||'—')};
-function viaEjPdf(){const X=viaEjDatos();if(!X){toast('Elija el viaje de ida y el de regreso');return}const {P,T,ida,vue}=X;
-  const sub='Ida '+viaEjF(ida)+' · Regreso '+viaEjF(vue)+' · '+(P[0].c.emb?P[0].c.emb.n:'');
-  const d=PDFW();d.page();let y=pdfHeader(d,'INFORME EJECUTIVO · VIAJE BLUEFIELDS – CORN ISLAND – BLUEFIELDS',sub);
-  const ok=T.ut>=0;d.rect(40,y,532,46,ok?'#e6f4ea':'#fdecea');d.text(52,y+16,ok?'Resultado del viaje redondo: utilidad':'Resultado del viaje redondo: pérdida',{size:9,color:GRY});
+const viaEjEstTxt=E=>`Del ${fC(E.dias[0])} al ${fC(E.dias[E.dias.length-1])}: ${E.dias.length} día(s) (${E.sem} entre semana, ${E.fin} de fin de semana) · ${E.n} tripulante(s)`;
+function viaEjPdf(){const X=viaEjDatos();if(!X){toast('Elija el viaje de ida y el de regreso');return}const {P,T,E,ida,vue,perd}=X;const NC=P.length;
+  const sub='Ida '+viaEjF(ida)+(E?' · Estadía '+E.dias.length+' día(s)':'')+' · Regreso '+viaEjF(vue)+' · '+(P[0].c.emb?P[0].c.emb.n:'');
+  const d=PDFW();d.page();let y=pdfHeader(d,E?'INFORME EJECUTIVO · VIAJE CON ESTADÍA EN CORN ISLAND':'INFORME EJECUTIVO · VIAJE BLUEFIELDS – CORN ISLAND – BLUEFIELDS',sub);
+  const ok=T.ut>=0;const rot=E?'Resultado del período ('+fC(ida.f)+' al '+fC(vue.f)+')':'Resultado del viaje redondo';
+  d.rect(40,y,532,46,ok?'#e6f4ea':'#fdecea');d.text(52,y+16,rot+': '+(ok?'utilidad':'pérdida'),{size:9,color:GRY});
   d.text(52,y+36,money(T.ut,'NIO'),{size:17,bold:true,color:ok?'#1e6b34':'#b42318'});d.text(560,y+20,'Margen '+fq(Math.round(T.mg*10)/10)+' %',{size:11,bold:true,color:ok?'#1e6b34':'#b42318',align:'r'});
   d.text(560,y+36,'Ingresos '+money(T.ing,'NIO')+' · Gastos '+money(T.gas,'NIO'),{size:8.5,color:'#1a1a1a',align:'r'});y+=58;
-  const K=[['Pasajeros',String(T.np),(T.tur?T.tur+' turistas':'')],['Ingreso por pasajero',T.np?money(T.ing/T.np,'NIO'):'—','todos los ingresos ÷ boletos'],['Costo por pasajero',T.np?money(T.gas/T.np,'NIO'):'—','gastos totales ÷ boletos'],['Carga movilizada',fq(Math.round(T.ton*100)/100)+' TM','carga y equipaje ÷ 1,600'],['Horas de navegación',fq(Math.round(T.hn*100)/100)+' h','ida y regreso'],['Punto de equilibrio',(()=>{const pp=T.np?T.ing/T.np:0;return pp?Math.ceil(T.gas/pp)+' pasajeros':'—'})(),'al ingreso medio por pasajero']];
-  K.forEach(([a,b,s2],i)=>{const x=40+(i%3)*178,yy=y+Math.floor(i/3)*38;d.rect(x,yy,170,34,'#f2f6fb');d.text(x+8,yy+10,a,{size:7.5,color:GRY});d.text(x+8,yy+22,b,{size:10.5,bold:true,color:'#1a1a1a'});if(s2)d.text(x+8,yy+31,s2,{size:6.6,color:GRY})});y+=84;
-  const C=[['Concepto',176],['Ida '+fC(ida.f).slice(0,5),92],['Regreso '+fC(vue.f).slice(0,5),92],['Total',96],['% ingreso',76]];
-  const head=()=>{d.rect(40,y,532,16,NAVY);let x=40;C.forEach(([h,w],i)=>{d.text(i?x+w-4:x+4,y+11,h,{size:7.8,bold:true,color:'#ffffff',align:i?'r':undefined});x+=w});y+=16};
-  const fila=(n,a,b,t,opt={})=>{if(opt.bg)d.rect(40,y,532,15,opt.bg);let x=40;const cells=[n,fmt(a),fmt(b),fmt(t),T.ing?fq(Math.round(t/T.ing*1000)/10)+' %':'—'];cells.forEach((s,i)=>{d.text(i?x+C[i][1]-4:x+4+(opt.ind?8:0),y+10.5,s,{size:7.8,bold:!!opt.b,color:opt.col||'#1a1a1a',align:i?'r':undefined});x+=C[i][1]});y+=15};
+  const K=[['Pasajeros',String(T.np),(T.tur?T.tur+' turistas':'')],['Ingreso por pasajero',T.np?money(T.ing/T.np,'NIO'):'—','todos los ingresos ÷ boletos'],['Costo por pasajero',T.np?money(T.gas/T.np,'NIO'):'—','gastos totales ÷ boletos'],
+    E?['Costo de la estadía',money(E.gas,'NIO'),E.dias.length+' días · '+money(E.gas/E.dias.length,'NIO')+' por día']:['Carga movilizada',fq(Math.round(T.ton*100)/100)+' TM','carga y equipaje ÷ 1,600'],['Horas de navegación',fq(Math.round(T.hn*100)/100)+' h','ida y regreso'],['Punto de equilibrio',(()=>{const pp=T.np?T.ing/T.np:0;return pp?Math.ceil(T.gas/pp)+' pasajeros':'—'})(),'al ingreso medio por pasajero']];
+  K.forEach(([a,b,s2],i)=>{const x=40+(i%3)*178,yy=y+Math.floor(i/3)*38;d.rect(x,yy,170,34,i===3&&E?'#fdf3e6':'#f2f6fb');d.text(x+8,yy+10,a,{size:7.5,color:GRY});d.text(x+8,yy+22,b,{size:10.5,bold:true,color:'#1a1a1a'});if(s2)d.text(x+8,yy+31,s2,{size:6.6,color:GRY})});y+=84;
+  const wN=NC===3?72:92,C=[['Concepto',NC===3?156:176],...P.map(x=>[x.nom+(x.v?' '+fC(x.v.f).slice(0,5):''),wN]),['Total',NC===3?84:96],['% ingreso',NC===3?76:76]];const CW=C.reduce((s,c)=>s+c[1],0);
+  const head=()=>{d.rect(40,y,CW,16,NAVY);let x=40;C.forEach(([h,w],i)=>{d.text(i?x+w-4:x+4,y+11,h,{size:7.8,bold:true,color:'#ffffff',align:i?'r':undefined});x+=w});y+=16};
+  const fila=(n,vals,t,opt={})=>{if(opt.bg)d.rect(40,y,CW,15,opt.bg);let x=40;const cells=[n,...vals.map(v=>v?fmt(v):'—'),fmt(t),T.ing?fq(Math.round(t/T.ing*1000)/10)+' %':'—'];cells.forEach((s,i)=>{d.text(i?x+C[i][1]-4:x+4+(opt.ind?8:0),y+10.5,s,{size:7.8,bold:!!opt.b,color:opt.col||'#1a1a1a',align:i?'r':undefined});x+=C[i][1]});y+=15};
   head();d.text(44,y+10,'INGRESOS',{size:7.6,bold:true,color:NAVY});y+=14;
-  [['Pasajes','bol'],['Carga','car'],['Equipaje extra','eq'],['Otros ingresos','oi']].forEach(([n,k])=>{if(P[0][k]||P[1][k])fila(n,P[0][k],P[1][k],T[k],{ind:1})});
-  fila('Total ingresos',P[0].ing,P[1].ing,T.ing,{b:1,bg:'#eef4fb'});y+=4;d.text(44,y+10,'GASTOS',{size:7.6,bold:true,color:NAVY});y+=14;
-  VIA_GR.forEach((g,i)=>{if(P[0].G[i]||P[1].G[i])fila(PIE_NOM[g]||g,P[0].G[i],P[1].G[i],T.G[i],{ind:1})});
-  fila('Total gastos',P[0].gas,P[1].gas,T.gas,{b:1,bg:'#eef4fb'});y+=4;
-  fila('UTILIDAD',P[0].ut,P[1].ut,T.ut,{b:1,bg:ok?'#e6f4ea':'#fdecea',col:ok?'#1e6b34':'#b42318'});
-  {let x=40;['Margen',fq(Math.round(P[0].mg*10)/10)+' %',fq(Math.round(P[1].mg*10)/10)+' %',fq(Math.round(T.mg*10)/10)+' %',''].forEach((s,i)=>{if(s)d.text(i?x+C[i][1]-4:x+4,y+10.5,s,{size:7.8,bold:true,color:'#1a1a1a',align:i?'r':undefined});x+=C[i][1]});y+=24}
+  [['Pasajes','bol'],['Carga','car'],['Equipaje extra','eq'],['Otros ingresos','oi']].forEach(([n,k])=>{if(T[k])fila(n,P.map(x=>x[k]),T[k],{ind:1})});
+  fila('Total ingresos',P.map(x=>x.ing),T.ing,{b:1,bg:'#eef4fb'});y+=4;d.text(44,y+10,'GASTOS',{size:7.6,bold:true,color:NAVY});y+=14;
+  VIA_GR.forEach((g,i)=>{if(T.G[i])fila(PIE_NOM[g]||g,P.map(x=>x.G[i]),T.G[i],{ind:1})});
+  fila('Total gastos',P.map(x=>x.gas),T.gas,{b:1,bg:'#eef4fb'});y+=4;
+  fila('UTILIDAD',P.map(x=>x.ut),T.ut,{b:1,bg:ok?'#e6f4ea':'#fdecea',col:ok?'#1e6b34':'#b42318'});y+=10;
   d.text(40,y+8,'Ingresos frente a gastos',{size:9.5,bold:true,color:NAVY});y+=18;const mx=Math.max(T.ing,T.gas,1),bw=330;
-  [['Ida',P[0]],['Regreso',P[1]],['Total',T]].forEach(([n,o])=>{d.text(44,y+9,n,{size:8.2,bold:n==='Total',color:'#1a1a1a'});
-    d.rect(120,y,bw*o.ing/mx,9,'#2e7d4f');d.text(126+bw*o.ing/mx,y+8,'Ingresos '+fmt(o.ing),{size:7.2,color:GRY});
-    d.rect(120,y+11,bw*o.gas/mx,9,'#c0392b');d.text(126+bw*o.gas/mx,y+19,'Gastos '+fmt(o.gas),{size:7.2,color:GRY});y+=28});y+=6;
+  [...P,T].forEach(o=>{d.text(44,y+9,o.nom,{size:8.2,bold:o===T,color:'#1a1a1a'});
+    if(o.ing)d.rect(120,y,bw*o.ing/mx,9,'#2e7d4f');d.text(126+bw*o.ing/mx,y+8,'Ingresos '+fmt(o.ing),{size:7.2,color:GRY});
+    d.rect(120,y+11,Math.max(1,bw*o.gas/mx),9,'#c0392b');d.text(126+bw*o.gas/mx,y+19,'Gastos '+fmt(o.gas),{size:7.2,color:GRY});y+=28});y+=6;
   d.text(40,y+8,'Datos operativos',{size:9.5,bold:true,color:NAVY});y+=16;
-  [[ 'Ida',ida,P[0]],['Regreso',vue,P[1]]].forEach(([n,v,o])=>{d.text(46,y+8,(n+' · '+viaEjF(v)+' · '+VIA_DIR[v.dir]).replace(/→/g,'–'),{size:8.2,bold:true,color:'#1a1a1a'});
+  P.forEach(o=>{if(o.est){const E=o.est;d.text(46,y+8,'Estadía en Corn Island'+(E.motivo?' · '+E.motivo:''),{size:8.2,bold:true,color:'#1a1a1a'});
+      d.text(46,y+19,viaEjEstTxt(E),{size:7.6,color:GRY});
+      d.text(46,y+29,'Viáticos por persona: fin de semana C$ '+fmt(E.dFin)+' × '+E.fin+' + entre semana C$ '+fmt(E.dSem)+' × '+E.sem+' = C$ '+fmt(E.fin*E.dFin+E.sem*E.dSem)+' × '+E.n+' tripulante(s) = '+money(E.via,'NIO'),{size:7.6,color:GRY});
+      d.text(46,y+39,'Muellaje por estadía: '+E.dias.length+' día(s) × C$ '+fmt(E.tar)+' = '+money(E.mu,'NIO')+' · sin ingresos durante la estadía',{size:7.6,color:GRY});y+=48;return}
+    const v=o.v;d.text(46,y+8,(o.nom+' · '+viaEjF(v)+' · '+VIA_DIR[v.dir]).replace(/→/g,'–'),{size:8.2,bold:true,color:'#1a1a1a'});
     d.text(46,y+19,('Salida – llegada: '+viaEjH(v)+' · '+fq(Math.round(o.hn*100)/100)+' h navegación · '+o.np+' boletos'+(o.tur?' ('+o.tur+' turistas)':'')+' · carga '+fq(Math.round(o.ton*100)/100)+' TM'+(o.c.emb?' · '+o.c.emb.n:'')).replace(/→/g,'–'),{size:7.6,color:GRY});y+=28});y+=4;
-  const mej=P[0].ut>=P[1].ut?0:1;const con=[`El viaje redondo del ${fC(ida.f)} al ${fC(vue.f)} ${ok?'generó una utilidad':'tuvo una pérdida'} de ${money(Math.abs(T.ut),'NIO')}, con un margen de ${fq(Math.round(T.mg*10)/10)} % sobre ingresos de ${money(T.ing,'NIO')}.`,
-    `El tramo de ${mej?'regreso':'ida'} tuvo el mejor resultado (${money(P[mej].ut,'NIO')}); el de ${mej?'ida':'regreso'} dejó ${money(P[1-mej].ut,'NIO')}.`,
-    (()=>{const i=T.G.indexOf(Math.max(...T.G));return `El mayor gasto fue ${(PIE_NOM[VIA_GR[i]]||VIA_GR[i]).toLowerCase()}: ${money(T.G[i],'NIO')} (${T.ing?fq(Math.round(T.G[i]/T.ing*1000)/10):'—'} % del ingreso).`})()];
+  if(y>640){d.page();y=pdfHeader(d,'INFORME EJECUTIVO (continuación)',sub)}
+  const con=[];if(E){con.push(`Del ${fC(ida.f)} al ${fC(vue.f)}, incluida la estadía de ${E.dias.length} días en Corn Island${E.motivo?' por '+E.motivo.toLowerCase():''}, el resultado fue ${ok?'una utilidad':'una pérdida'} de ${money(Math.abs(T.ut),'NIO')} sobre ingresos de ${money(T.ing,'NIO')}.`);
+      con.push(`La estadía costó ${money(E.gas,'NIO')} (viáticos ${money(E.via,'NIO')} y muellaje ${money(E.mu,'NIO')}), sin generar ingresos; los dos viajes, sin la estadía, habrían dejado ${money(T.ut+E.gas,'NIO')}.`);
+      if(perd&&perd.n)con.push(`Además, no se realizaron ${perd.n} viaje(s) programado(s) durante la estadía. Como referencia, con el ingreso medio de ${money(perd.prom,'NIO')} por viaje de los 60 días previos, se dejaron de percibir unos ${money(perd.est,'NIO')} (dato informativo, no incluido en el resultado).`)}
+  else{const mej=P[0].ut>=P[1].ut?0:1;con.push(`El viaje redondo del ${fC(ida.f)} al ${fC(vue.f)} ${ok?'generó una utilidad':'tuvo una pérdida'} de ${money(Math.abs(T.ut),'NIO')}, con un margen de ${fq(Math.round(T.mg*10)/10)} % sobre ingresos de ${money(T.ing,'NIO')}.`);
+      con.push(`El tramo de ${mej?'regreso':'ida'} tuvo el mejor resultado (${money(P[mej].ut,'NIO')}); el de ${mej?'ida':'regreso'} dejó ${money(P[1-mej].ut,'NIO')}.`)}
+  {const i=T.G.indexOf(Math.max(...T.G));con.push(`El mayor gasto fue ${(PIE_NOM[VIA_GR[i]]||VIA_GR[i]).toLowerCase()}: ${money(T.G[i],'NIO')} (${T.ing?fq(Math.round(T.G[i]/T.ing*1000)/10):'—'} % del ingreso).`)}
   d.text(40,y+8,'Conclusión',{size:9.5,bold:true,color:NAVY});y+=16;con.forEach(s=>d.wrap(s,8.4,false,532).forEach(l=>{d.text(40,y+8,l,{size:8.4,color:'#1a1a1a'});y+=11}));y+=6;
-  ['Ingresos reales registrados en cada viaje. Gastos variables por horas reales de navegación, horas extras, viáticos, muellaje y otros gastos; costos fijos del mes repartidos entre los viajes programados de cada mes.'].forEach(s=>d.wrap('• '+s,7.6,false,532).forEach(l=>{d.text(40,y+8,l,{size:7.6,color:GRY});y+=10}));
+  ['Ingresos reales registrados en cada viaje. Gastos variables por horas reales de navegación, horas extras, viáticos, muellaje y otros gastos; costos fijos del mes repartidos entre los viajes programados de cada mes.'+(E?' La estadía suma solo viáticos y muellaje diario en Corn Island.':'')].forEach(s=>d.wrap('• '+s,7.6,false,532).forEach(l=>{d.text(40,y+8,l,{size:7.6,color:GRY});y+=10}));
   pdfFooters(d,'Documento interno · Informe ejecutivo de viaje · Empresa Portuaria Nacional · APBB');
-  abrirVisor(d,'Informe-ejecutivo-viaje-'+ida.f+'_'+vue.f+'.pdf','Informe ejecutivo · '+fC(ida.f)+' y '+fC(vue.f))}
-function viaEjXls(){const X=viaEjDatos();if(!X){toast('Elija el viaje de ida y el de regreso');return}const {P,T,ida,vue}=X;
-  const H=s=>({v:s,s:1}),F=(f,v,st)=>({f,v,s:st||2}),BT=s=>({v:s,s:5});
-  const rows=[[{v:'Informe ejecutivo · Viaje Bluefields – Corn Island – Bluefields',s:6}],['Ida '+viaEjF(ida)+' · Regreso '+viaEjF(vue)+' · '+(P[0].c.emb?P[0].c.emb.n:'')],[],[H('Concepto'),H('Ida '+fC(ida.f)),H('Regreso '+fC(vue.f)),H('Total'),H('% del ingreso')]];
-  const ri=[];[['Pasajes','bol'],['Carga','car'],['Equipaje extra','eq'],['Otros ingresos','oi']].forEach(([n,k])=>{const r=rows.length+1;ri.push(r);rows.push(['   '+n,P[0][k],P[1][k],F(`B${r}+C${r}`,T[k]),null])});
-  const rTI=rows.length+1;rows.push([BT('Total ingresos'),F(`SUM(B${ri[0]}:B${ri[ri.length-1]})`,P[0].ing,3),F(`SUM(C${ri[0]}:C${ri[ri.length-1]})`,P[1].ing,3),F(`SUM(D${ri[0]}:D${ri[ri.length-1]})`,T.ing,3),null]);
-  const rg=[];VIA_GR.forEach((g,i)=>{const r=rows.length+1;rg.push(r);rows.push(['   '+(PIE_NOM[g]||g),P[0].G[i],P[1].G[i],F(`B${r}+C${r}`,T.G[i]),null])});
-  const rTG=rows.length+1;rows.push([BT('Total gastos'),F(`SUM(B${rg[0]}:B${rg[rg.length-1]})`,P[0].gas,3),F(`SUM(C${rg[0]}:C${rg[rg.length-1]})`,P[1].gas,3),F(`SUM(D${rg[0]}:D${rg[rg.length-1]})`,T.gas,3),null]);
-  const rU=rows.length+1;rows.push([BT('Utilidad'),F(`B${rTI}-B${rTG}`,P[0].ut,3),F(`C${rTI}-C${rTG}`,P[1].ut,3),F(`D${rTI}-D${rTG}`,T.ut,3),null]);
-  rows.push(['Margen',F(`IF(B${rTI}=0,0,B${rU}/B${rTI})`,P[0].mg/100,4),F(`IF(C${rTI}=0,0,C${rU}/C${rTI})`,P[1].mg/100,4),F(`IF(D${rTI}=0,0,D${rU}/D${rTI})`,T.mg/100,4),'']);
-  rows.forEach((r,i)=>{if(i>=4&&r.length===5&&r[4]===null)r[4]=F(`IF($D$${rTI}=0,0,D${i+1}/$D$${rTI})`,T.ing?((r[3]&&r[3].v)||0)/T.ing:0,4)});
-  rows.push([]);const rP=rows.length+1;rows.push([H('Indicadores'),H('Ida'),H('Regreso'),H('Total')]);
-  const rB=rows.length+1;rows.push(['Boletos vendidos',P[0].np,P[1].np,F(`B${rB}+C${rB}`,T.np)]);rows.push(['Turistas',P[0].tur,P[1].tur,F(`B${rB+1}+C${rB+1}`,T.tur)]);
-  rows.push(['Ingreso por pasajero',F(`IF(B${rB}=0,0,B${rTI}/B${rB})`,P[0].np?P[0].ing/P[0].np:0),F(`IF(C${rB}=0,0,C${rTI}/C${rB})`,P[1].np?P[1].ing/P[1].np:0),F(`IF(D${rB}=0,0,D${rTI}/D${rB})`,T.np?T.ing/T.np:0)]);
-  rows.push(['Costo por pasajero',F(`IF(B${rB}=0,0,B${rTG}/B${rB})`,P[0].np?P[0].gas/P[0].np:0),F(`IF(C${rB}=0,0,C${rTG}/C${rB})`,P[1].np?P[1].gas/P[1].np:0),F(`IF(D${rB}=0,0,D${rTG}/D${rB})`,T.np?T.gas/T.np:0)]);
-  rows.push(['Horas de navegación',P[0].hn,P[1].hn,F(`B${rows.length+1}+C${rows.length+1}`,T.hn)]);rows.push(['Carga movilizada (TM)',P[0].ton,P[1].ton,F(`B${rows.length+1}+C${rows.length+1}`,T.ton)]);
-  rows.push(['Horario (salida → llegada)',viaEjH(ida),viaEjH(vue),'']);
-  const det=[[H('Tramo'),H('Fecha'),H('Rubro'),H('Concepto'),H('Cálculo'),H('Monto (C$)')]];P.forEach((o,k)=>o.c.R.forEach(x=>det.push([k?'Regreso':'Ida',o.v.f,PIE_NOM[x.g]||x.g,x.c,x.d,x.m])));det.push([{v:'Total',s:5},'','','','',{f:`SUM(F2:F${det.length})`,v:T.gas,s:3}]);
-  const blob=new Blob([xlsx([{n:'Informe ejecutivo',rows,w:[34,18,18,18,14]},{n:'Detalle de gastos',rows:det,w:[10,12,22,40,46,14]}])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  abrirVisor(d,'Informe-ejecutivo-viaje-'+ida.f+'_'+vue.f+'.pdf','Informe ejecutivo · '+fC(ida.f)+' al '+fC(vue.f))}
+function viaEjXls(){const X=viaEjDatos();if(!X){toast('Elija el viaje de ida y el de regreso');return}const {P,T,E,ida,vue}=X;const NC=P.length;
+  const H=s=>({v:s,s:1}),F=(f,v,st)=>({f,v,s:st||2}),BT=s=>({v:s,s:5});const col=i=>colL(1+i),cT=colL(1+NC),cP=colL(2+NC);/* B.. = partes, luego Total y % */
+  const rows=[[{v:'Informe ejecutivo · '+(E?'Viaje con estadía en Corn Island':'Viaje Bluefields – Corn Island – Bluefields'),s:6}],['Ida '+viaEjF(ida)+(E?' · Estadía '+E.dias.length+' día(s)'+(E.motivo?' ('+E.motivo+')':''):'')+' · Regreso '+viaEjF(vue)+' · '+(P[0].c.emb?P[0].c.emb.n:'')],[],[H('Concepto'),...P.map(x=>H(x.nom+(x.v?' '+fC(x.v.f):''))),H('Total'),H('% del ingreso')]];
+  const sumP=r=>F(`SUM(B${r}:${col(NC-1)}${r})`,null);const linea=(n,vals,tv)=>{const r=rows.length+1;const t=sumP(r);t.v=tv;rows.push(['   '+n,...vals,t,null]);return r};
+  const ri=[['Pasajes','bol'],['Carga','car'],['Equipaje extra','eq'],['Otros ingresos','oi']].map(([n,k])=>linea(n,P.map(x=>x[k]),T[k]));
+  const tot=(n,rs,vals,tv)=>{const r=rows.length+1;rows.push([BT(n),...P.map((x,i)=>F(`SUM(${col(i)}${rs[0]}:${col(i)}${rs[rs.length-1]})`,vals[i],3)),F(`SUM(${cT}${rs[0]}:${cT}${rs[rs.length-1]})`,tv,3),null]);return r};
+  const rTI=tot('Total ingresos',ri,P.map(x=>x.ing),T.ing);
+  const rg=VIA_GR.map((g,i)=>linea(PIE_NOM[g]||g,P.map(x=>x.G[i]),T.G[i]));const rTG=tot('Total gastos',rg,P.map(x=>x.gas),T.gas);
+  const rU=rows.length+1;rows.push([BT('Utilidad'),...P.map((x,i)=>F(`${col(i)}${rTI}-${col(i)}${rTG}`,x.ut,3)),F(`${cT}${rTI}-${cT}${rTG}`,T.ut,3),null]);
+  rows.push(['Margen',...P.map((x,i)=>F(`IF(${col(i)}${rTI}=0,0,${col(i)}${rU}/${col(i)}${rTI})`,x.mg/100,4)),F(`IF(${cT}${rTI}=0,0,${cT}${rU}/${cT}${rTI})`,T.mg/100,4),'']);
+  rows.forEach((r,i)=>{if(i>=4&&r.length===NC+3&&r[NC+2]===null){const tv=r[NC+1]&&r[NC+1].v||0;r[NC+2]=F(`IF($${cT}$${rTI}=0,0,${cT}${i+1}/$${cT}$${rTI})`,T.ing?tv/T.ing:0,4)}});
+  rows.push([]);rows.push([H('Indicadores'),...P.map(x=>H(x.nom)),H('Total')]);
+  const rB=rows.length+1;rows.push(['Boletos vendidos',...P.map(x=>x.np),F(`SUM(B${rB}:${col(NC-1)}${rB})`,T.np)]);rows.push(['Turistas',...P.map(x=>x.tur),F(`SUM(B${rB+1}:${col(NC-1)}${rB+1})`,T.tur)]);
+  rows.push(['Ingreso por pasajero',...P.map((x,i)=>F(`IF(${col(i)}${rB}=0,0,${col(i)}${rTI}/${col(i)}${rB})`,x.np?x.ing/x.np:0)),F(`IF(${cT}${rB}=0,0,${cT}${rTI}/${cT}${rB})`,T.np?T.ing/T.np:0)]);
+  rows.push(['Costo por pasajero',...P.map((x,i)=>F(`IF(${col(i)}${rB}=0,0,${col(i)}${rTG}/${col(i)}${rB})`,x.np?x.gas/x.np:0)),F(`IF(${cT}${rB}=0,0,${cT}${rTG}/${cT}${rB})`,T.np?T.gas/T.np:0)]);
+  {const r=rows.length+1;rows.push(['Horas de navegación',...P.map(x=>x.hn),F(`SUM(B${r}:${col(NC-1)}${r})`,T.hn)])}{const r=rows.length+1;rows.push(['Carga movilizada (TM)',...P.map(x=>x.ton),F(`SUM(B${r}:${col(NC-1)}${r})`,T.ton)])}
+  rows.push(['Horario (salida → llegada)',...P.map(x=>x.v?viaEjH(x.v):'—'),'']);
+  const sheets=[{n:'Informe ejecutivo',rows,w:[34,...P.map(()=>17),17,14]}];
+  if(E){const er=[[{v:'Estadía en Corn Island'+(E.motivo?' · '+E.motivo:''),s:6}],[viaEjEstTxt(E)],[],[H('Parámetro'),H('Valor')]];
+    er.push(['Tripulantes',E.n]);const rN=er.length;er.push(['Días de fin de semana (sáb. y dom.)',E.fin]);const rF=er.length;er.push(['Días entre semana',E.sem]);const rS=er.length;
+    er.push(['Viático diario fin de semana (desayuno, almuerzo, cena y hospedaje)',E.dFin]);const rDF=er.length;er.push(['Viático diario entre semana (desayuno, cena y hospedaje)',E.dSem]);const rDS=er.length;
+    er.push(['Muellaje diario Corn Island',E.tar]);const rM=er.length;er.push([]);er.push([H('Gasto de estadía'),H('Monto (C$)')]);
+    er.push(['Viáticos',F(`B${rN}*(B${rF}*B${rDF}+B${rS}*B${rDS})`,E.via,3)]);const rV=er.length;er.push(['Muellaje',F(`(B${rF}+B${rS})*B${rM}`,E.mu,3)]);const rMu=er.length;er.push([BT('Total estadía'),F(`B${rV}+B${rMu}`,E.gas,3)]);
+    er.push([]);er.push([H('Fecha'),H('Día'),H('Tipo'),H('Viáticos (C$)'),H('Muellaje (C$)')]);const r0=er.length+1;E.dias.forEach(f=>{const w=new Date(f+'T12:00').getDay();const fs=w===0||w===6;er.push([f,DIAS[w],fs?'Fin de semana':'Entre semana',E.n*(fs?E.dFin:E.dSem),E.tar])});
+    er.push([BT('Total'),'','',F(`SUM(D${r0}:D${er.length})`,E.via,3),F(`SUM(E${r0}:E${er.length})`,E.mu,3)]);sheets.push({n:'Estadía',rows:er,w:[52,14,16,16,16]})}
+  const det=[[H('Tramo'),H('Fecha'),H('Rubro'),H('Concepto'),H('Cálculo'),H('Monto (C$)')]];P.forEach(o=>{if(o.c)o.c.R.forEach(x=>det.push([o.nom,o.v.f,PIE_NOM[x.g]||x.g,x.c,x.d,x.m]));else{det.push(['Estadía',E.dias[0]+' a '+E.dias[E.dias.length-1],'Viáticos','Viáticos de estadía',viaEjEstTxt(E),E.via]);det.push(['Estadía','','Muellaje','Muellaje por estadía',E.dias.length+' × C$ '+fmt(E.tar),E.mu])}});
+  det.push([{v:'Total',s:5},'','','','',{f:`SUM(F2:F${det.length})`,v:T.gas,s:3}]);sheets.push({n:'Detalle de gastos',rows:det,w:[10,22,22,40,52,14]});
+  const blob=new Blob([xlsx(sheets)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   compartirBlob(blob,'Informe-ejecutivo-viaje-'+ida.f+'_'+vue.f+'.xlsx','Informe ejecutivo de viaje')}
 function viaEjHtml(){const L=viaLista().filter(x=>x.dir==='ida'||x.dir==='vue').sort((a,b)=>b.f.localeCompare(a.f));const I=L.filter(x=>x.dir==='ida'),V=L.filter(x=>x.dir==='vue');
   if(!I.length||!V.length)return '';VIA_EJ=VIA_EJ||{};if(!I.some(x=>x.id===VIA_EJ.i))VIA_EJ.i=I[0].id;const ida=I.find(x=>x.id===VIA_EJ.i);
   if(!V.some(x=>x.id===VIA_EJ.v)){const s=V.filter(x=>x.f>=ida.f).sort((a,b)=>a.f.localeCompare(b.f));VIA_EJ.v=(s[0]||V[0]).id}
+  const vue=V.find(x=>x.id===VIA_EJ.v);const E=COSTOS&&vue&&vue.f>ida.f?viaEstadia(ida,vue):null;
   const op=(l,sel)=>l.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(viaEjF(x))} · ${+x.np||0} boletos</option>`).join('');
-  return `<details class="rg" data-ok="vejec" style="margin-top:12px"${ACC_OPEN.has('vejec')?' open':''}><summary><span>Informe ejecutivo · viaje a Corn Island</span><span class="chev">›</span></summary><div style="padding:0 11px 11px">
-   <p class="sm" style="margin:0 0 8px">Ingresos frente a gastos del viaje redondo: la ida a Corn Island y el regreso, aunque sean en fechas distintas.</p>
+  return `<details class="rg" data-ok="vejec" style="margin-top:12px"${ACC_OPEN.has('vejec')?' open':''}><summary><span>Informe ejecutivo · viaje a Corn Island</span><span class="chev">›</span></summary><div style="padding:0 11px 11px" id="vejBox">
+   <p class="sm" style="margin:0 0 8px">Ingresos frente a gastos del viaje redondo: la ida a Corn Island y el regreso, aunque sean en fechas distintas. Si el barco se quedó en Corn Island, se suma el costo de la estadía.</p>
    <label>Ida (Bluefields → Corn Island)</label><select data-vej="i">${op(I,VIA_EJ.i)}</select>
    <label style="margin-top:8px">Regreso (Corn Island → Bluefields)</label><select data-vej="v">${op(V,VIA_EJ.v)}</select>
+   ${E?`<div class="notice" style="margin-top:10px;font-size:13px"><b>Estadía en Corn Island:</b> ${esc(viaEjEstTxt(E))}.<br>Viáticos ${esc(money(E.via,'NIO'))} · muellaje ${esc(money(E.mu,'NIO'))} · total ${esc(money(E.gas,'NIO'))}</div>
+   <div class="grid" style="margin-top:8px"><div><label>Motivo</label><input data-vej="mot" value="${esc(E.motivo)}"></div><div><label>Tripulantes en estadía</label><input data-vej="n" inputmode="numeric" value="${esc(VIA_EJ.n!=null&&VIA_EJ.n!==''?VIA_EJ.n:E.nAuto)}"></div><div><label>Muellaje diario Corn Island (C$)</label><input data-vej="mu" inputmode="decimal" value="${esc(E.tar)}"></div></div>`:''}
    <div class="row" style="flex-wrap:nowrap;margin-top:10px"><button class="btn2" data-vejpdf style="flex:1">Informe PDF</button><button class="btn2" data-vejxls style="flex:1">Excel</button></div></div></details>`}
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.vej||!t.closest('#viaBox'))return;VIA_EJ=VIA_EJ||{};VIA_EJ[t.dataset.vej]=t.value;
-  if(t.dataset.vej==='i'){const ida=viaLista().find(x=>x.id===t.value);const s=viaLista().filter(x=>x.dir==='vue'&&ida&&x.f>=ida.f).sort((a,b)=>a.f.localeCompare(b.f));if(s[0]){VIA_EJ.v=s[0].id;const sv=document.querySelector('[data-vej=v]');if(sv)sv.value=s[0].id}}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.vej||!t.closest('#viaBox'))return;VIA_EJ=VIA_EJ||{};const k=t.dataset.vej;VIA_EJ[k]=t.value;
+  if(k==='mu'&&t.value!==''&&!isNaN(+t.value))ls.set('epn_mu_est',+t.value);
+  if(k==='i'){const ida=viaLista().find(x=>x.id===t.value);const s=viaLista().filter(x=>x.dir==='vue'&&ida&&x.f>=ida.f).sort((a,b)=>a.f.localeCompare(b.f));if(s[0])VIA_EJ.v=s[0].id}
+  if(k==='i'||k==='v'){VIA_EJ.n=null}renderVia()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vejpdf],[data-vejxls]');if(!b||!b.closest('#viaBox'))return;b.hasAttribute('data-vejxls')?viaEjXls():viaEjPdf()});
 /* Posibles duplicados: misma fecha, sentido y embarcación (no chárter) */
 function viaDuplicados(l){const m={};(l||viaLista()).filter(x=>x.dir!=='cha').forEach(x=>{const k=x.f+'|'+x.dir+'|'+(x.emb||'');(m[k]=m[k]||[]).push(x)});return Object.values(m).filter(g=>g.length>1)}
