@@ -988,7 +988,7 @@ const permNom=x=>{const m=permDe(x);const f=PERF.find(([,,q])=>Object.keys(q).ev
 const permLista=m=>MODS.filter(([k])=>m[k]).map(([k,n,L])=>n+': '+L[m[k]]).join(' · ')+(disenoClasico(m)&&!m.d?' · Diseño clásico':'');
 function PM(){if(OWNER)return{...PALL};if(!LIC)return{c:0,t:0,m:0,v:0,a:0,s:0,k:0,n:0};const m=permDe(LIC);if(!LIC.k){m.m=m.v=m.a=m.s=m.k=0}return m}
 const soloTar=()=>!OWNER&&!!LIC&&PM().t===1;
-const APP_VER='2026.12.11-108';
+const APP_VER='2026.12.11-109';
 const PROPIA=(location.protocol==='https:'||location.hostname==='localhost')&&!/claude|anthropic/.test(location.host);
 const APP_URL=PROPIA?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/7AcPU1vphwEge28NBnf9bf';
 const PUB={"kty":"EC","crv":"P-256","x":"u1Q346uQFifVDnPxkBkOf50Q36r3YoBfzI4nWUkLoOA","y":"c8OmpTkciQ8QgwaQKs3duPTT8n8tO4_cZqVq17yCV1o"};
@@ -1564,16 +1564,16 @@ $('#btnTarPdf').addEventListener('click',e=>{if(soloTar()){e.stopImmediatePropag
 const COSTO_DEF={personal:[],emb:[
   {id:'pap',n:'MR Pedro Araúz Palacios',tipo:'rem',seg:217000,dep:1769983.75,gal:11,crew:[]},
   {id:'jbo',n:'Remolcador Jimmy Boppel',tipo:'rem',seg:0,dep:0,gal:11,crew:[]},
-  {id:'hsa',n:'Motonave Hilario Sánchez',tipo:'mot',seg:0,dep:0,gal:11,mot:2,gen:1,genH:2,crew:[]},
+  {id:'hsa',n:'Motonave Hilario Sánchez',tipo:'mot',seg:0,dep:0,gal:11,mot:2,gen:1,genH:2,muB:687.43,muC:575,crew:[]},
   {id:'res',n:'Motonave Río Escondido',tipo:'mot',seg:0,dep:0,gal:11,mot:2,gen:1,genH:2,crew:[]}],
  par:{diesel:168,desay:100,alm:130,cena:120,hosp:700,unif:4500,botas:3600,bonoCap:1000,bonoOtro:750,inss:22.5,inatec:2,
-  mu:[{f:'2026-10-01',B:687.43,C:575}],
+  mu:[{f:'2026-10-01',B:647.43,C:575}],
   lub:[{n:'Lubricante (10 gal, cada 250 h)',p:5773.01,h:250},{n:'Filtro de diésel (cada 250 h)',p:1299,h:250},{n:'Filtro de aire (cada 250 h)',p:0,h:250},{n:'Filtro de aceite (cada 250 h)',p:0,h:250}]}};
 const ROLES={cap:'Capitán / patrón',maq:'Maquinista',mar:'Marino',otr:'Otro'};
 const rolDe=c=>/patr|capit/i.test(c)?'cap':/maquin/i.test(c)?'maq':/marin/i.test(c)?'mar':'otr';
 let COSTOS=null;
 function cargarCostos(){const own=ls.get('epn_costos',null);COSTOS=OWNER?(own||JSON.parse(JSON.stringify(COSTO_DEF))):ls.get('epn_costos_rx',null);
-  if(COSTOS&&OWNER&&!Array.isArray((COSTOS.par||{}).mu)){COSTOS.par=COSTOS.par||{};const b=+COSTOS.par.muBF,c=+COSTOS.par.muCI;COSTOS.par.mu=(b||c)?[{f:'2026-10-01',B:b||687.43,C:c||575}]:JSON.parse(JSON.stringify(COSTO_DEF.par.mu));ls.set('epn_costos',COSTOS);ls.set('epn_costos_pend',true)}
+  if(COSTOS&&OWNER&&!Array.isArray((COSTOS.par||{}).mu)){COSTOS.par=COSTOS.par||{};const b=+COSTOS.par.muBF,c=+COSTOS.par.muCI;COSTOS.par.mu=(b||c)?[{f:'2026-10-01',B:b||647.43,C:c||575}]:JSON.parse(JSON.stringify(COSTO_DEF.par.mu));ls.set('epn_costos',COSTOS);ls.set('epn_costos_pend',true)}
   if(COSTOS){COSTOS.par={...COSTO_DEF.par,...(COSTOS.par||{})};COSTOS.emb=COSTOS.emb||[];COSTOS.personal=COSTOS.personal||[];matInit();COSTOS.emb.forEach(e=>{if(e.mot==null)e.mot=e.tipo==='mot'?2:1;if(e.gen==null)e.gen=e.tipo==='mot'?1:0;if(e.genH==null)e.genH=2})}
   if(OWNER&&COSTOS&&(COSTOS.matEd||[]).length&&!ls.get('epn_mated_v2',false)){ls.set('epn_mated_v2',true);const sel=Object.values(ls.get(COL_KEY,{})||{}).filter(c=>COSTOS.matEd.includes(c.i));COSTOS.matEdD=sel.map(c=>c.d).filter(Boolean);COSTOS.matEdN=sel.map(c=>norm(c.n||''));ls.set('epn_costos',COSTOS);ls.set('epn_costos_pend',true)}
   if(OWNER&&COSTOS&&!ls.get('epn_mat_pub_v1',false)){ls.set('epn_mat_pub_v1',true);ls.set('epn_costos_pend',true)}
@@ -1626,6 +1626,8 @@ let VIA_MES=today().slice(0,7),VIA_EDIT=null;
 const puedeVia=()=>OWNER||!!(LIC&&LIC.k&&(PM().v||PM().a||PM().s));
 const viaPuedeReg=()=>OWNER||PM().v===2||PM().v===3;
 const yoNombre=()=>OWNER?'Administrador':((LIC&&LIC.n)||'Colega');
+/* Muellaje según la embarcación: se paga por eslora, así que cada embarcación puede tener su propio monto; si no lo tiene, se usa la tarifa general */
+function muEmb(embId,f){const t=muTarifa(f),e=COSTOS&&COSTOS.emb.find(x=>x.id===embId);const B=e&&+e.muB>0?+e.muB:+t.B||0,C=e&&+e.muC>0?+e.muC:+t.C||0;return{B,C,f:t.f,propia:!!(e&&(+e.muB>0||+e.muC>0)),en:e?e.n:''}}
 function muTarifa(f){const l=((COSTOS&&COSTOS.par.mu)||[]).filter(x=>x&&x.f).slice().sort((a,b)=>a.f.localeCompare(b.f));if(!l.length)return{B:0,C:0,f:''};let t=l[0];l.forEach(x=>{if(x.f<=f)t=x});return t}
 const viaNuevoId=()=>'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function viaPlantilla(f,dir){const vu=dir==='vue';
@@ -1664,8 +1666,8 @@ function viaCalc(v,lista){if(!COSTOS)return null;const par=COSTOS.par,e=COSTOS.e
   const hosp=v.dir==='ida';const dv=par.desay+par.alm+par.cena+(hosp?par.hosp:0);
   add('Viáticos','Alimentación'+(hosp?' y hospedaje':''),n+' persona(s) × C$ '+fmt(dv)+(hosp?' (incluye hospedaje en Corn Island)':' (sin hospedaje: regresan a casa)'),n*dv);
   if(par.bonoReg){const nc=crew.filter(c=>c.rol==='cap').length;add('Viáticos','Bono por viaje',nc+' capitán × C$ '+fmt(par.bonoCap)+' + '+(n-nc)+' × C$ '+fmt(par.bonoOtro),nc*par.bonoCap+(n-nc)*par.bonoOtro)}
-  const muT=muTarifa(v.f),muB=+v.muB>0?+v.muB:(v.dir==='cha'?0:(+muT.B||0)),muC=v.dir==='ida'?(+v.muC>0?+v.muC:(+muT.C||0)):0;
-  if(muB)add('Muellaje','Muelle municipal Bluefields',+v.muB>0?'Monto del viaje':'Tarifa vigente desde '+muT.f,muB);if(muC)add('Muellaje','Muelle Corn Island',+v.muC>0?'Monto del viaje':'Tarifa vigente desde '+muT.f,muC);
+  const muT=muEmb(v.emb,v.f),muB=+v.muB>0?+v.muB:(v.dir==='cha'?0:(+muT.B||0)),muC=v.dir==='ida'?(+v.muC>0?+v.muC:(+muT.C||0)):0;const muTx=muT.propia?'Monto de la embarcación (por eslora)':'Tarifa vigente desde '+muT.f;
+  if(muB)add('Muellaje','Muelle municipal Bluefields',+v.muB>0?'Monto del viaje':muTx,muB);if(muC)add('Muellaje','Muelle Corn Island',+v.muC>0?'Monto del viaje':muTx,muC);
   (v.og||[]).forEach(o=>{if(+o.m)add('Otros gastos',o.d||'Otro gasto','',+o.m)});
   const dv2=viaDivisor(v,lista||viaLista());const D=Math.max(1,dv2.d);const sm=crew.reduce((s,c)=>s+salTot(c.p),0);
   const nota=' ÷ '+D+' viajes del mes';
@@ -1862,7 +1864,7 @@ ${v.dir==='cha'?`   <div class="grid"><div style="grid-column:1/-1"><label>Ruta 
    ${(v.oi||[]).map((o,i)=>`<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input data-voi="${i}" data-f="d" value="${esc(o.d)}" placeholder="Otro ingreso" style="flex:2"><input data-voi="${i}" data-f="m" type="number" step="any" inputmode="decimal" value="${o.m}" placeholder="0.00" style="flex:1">${ro?'':`<button type="button" class="btnd" data-voidel="${i}" style="width:40px;padding:0">✕</button>`}</div>`).join('')}
    ${ro?'':'<button type="button" class="btn2" data-voiadd style="width:100%;margin-top:6px">+ Otro ingreso</button>'}
    <h3 class="sub">Otros gastos del viaje (C$)</h3>
-   <div class="grid"><div><label>Muellaje Bluefields</label><input type="number" min="0" step="any" inputmode="decimal" data-vf="muB" value="${+v.muB>0?v.muB:''}" placeholder="tarifa: ${fmt(muTarifa(v.f).B)}"></div>${v.dir==='ida'?`<div><label>Muellaje Corn Island</label><input type="number" min="0" step="any" inputmode="decimal" data-vf="muC" value="${+v.muC>0?v.muC:''}" placeholder="tarifa: ${fmt(muTarifa(v.f).C)}"></div>`:''}
+   <div class="grid"><div><label>Muellaje Bluefields</label><input type="number" min="0" step="any" inputmode="decimal" data-vf="muB" value="${+v.muB>0?v.muB:''}" placeholder="tarifa: ${fmt(muEmb(v.emb,v.f).B)}"></div>${v.dir==='ida'?`<div><label>Muellaje Corn Island</label><input type="number" min="0" step="any" inputmode="decimal" data-vf="muC" value="${+v.muC>0?v.muC:''}" placeholder="tarifa: ${fmt(muEmb(v.emb,v.f).C)}"></div>`:''}
     <div><label>Horas extra por tripulante</label><input type="number" min="0" step="any" inputmode="decimal" data-vf="hx" value="${v.hx}" placeholder="auto: ${c.hxA}"></div></div>
    ${(v.og||[]).map((o,i)=>`<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input data-vog="${i}" data-f="d" value="${esc(o.d)}" placeholder="Ej.: Hielo, reparación…" style="flex:2"><input data-vog="${i}" data-f="m" type="number" step="any" inputmode="decimal" value="${o.m}" placeholder="0.00" style="flex:1">${ro?'':`<button type="button" class="btnd" data-vogdel="${i}" style="width:40px;padding:0">✕</button>`}</div>`).join('')}
    ${ro?'':'<button type="button" class="btn2" data-vogadd style="width:100%;margin-top:6px">+ Otro gasto</button>'}
@@ -2045,7 +2047,7 @@ function viaSalDia(crew,n){const par=COSTOS.par;let sm=crew.reduce((s,c)=>s+salT
 const viaAddDia=(f,n)=>{const d=new Date(f+'T12:00');d.setDate(d.getDate()+n);return kd(d)};
 function viaEstadia(ida,vue){const dias=[];for(let f=viaAddDia(ida.f,1);f<vue.f;f=viaAddDia(f,1))dias.push(f);if(!dias.length)return null;
   const par=COSTOS.par,crew=viaCrew(ida),nAuto=crew.length;const n=VIA_EJ&&VIA_EJ.n!==''&&VIA_EJ.n!=null&&!isNaN(+VIA_EJ.n)?+VIA_EJ.n:nAuto;
-  const tar=VIA_EJ&&VIA_EJ.mu!==''&&VIA_EJ.mu!=null&&!isNaN(+VIA_EJ.mu)?+VIA_EJ.mu:(+muTarifa(ida.f).C||575);
+  const tar=VIA_EJ&&VIA_EJ.mu!==''&&VIA_EJ.mu!=null&&!isNaN(+VIA_EJ.mu)?+VIA_EJ.mu:(+muEmb(ida.emb,ida.f).C||575);
   const hf=!!(VIA_EJ&&VIA_EJ.hf),ho=hf?0:par.hosp;
   const fin=dias.filter(f=>{const w=new Date(f+'T12:00').getDay();return w===0||w===6}).length,sem=dias.length-fin;
   const dFin=par.desay+par.alm+par.cena+ho,dSem=par.desay+par.cena+ho;const via=n*(fin*dFin+sem*dSem),mu=dias.length*tar;
@@ -2154,8 +2156,7 @@ function viaEjHtml(){const L=viaLista().filter(x=>x.dir==='ida'||x.dir==='vue').
    <label>Ida (Bluefields → Corn Island)</label><select data-vej="i">${op(I,VIA_EJ.i)}</select>
    <label style="margin-top:8px">Regreso (Corn Island → Bluefields)</label><select data-vej="v">${op(V,VIA_EJ.v)}</select>
    ${E?`<div class="notice" style="margin-top:10px;font-size:13px"><b>Estadía en Corn Island:</b> ${esc(viaEjEstTxt(E))}.<br>Viáticos ${esc(money(E.via,'NIO'))} · salarios ${esc(money(E.sal,'NIO'))} · prestaciones ${esc(money(E.pre,'NIO'))} · muellaje ${esc(money(E.mu,'NIO'))} · total ${esc(money(E.gas,'NIO'))}${E.sm?'':'<br><b>Atención:</b> la embarcación no tiene tripulación con salario registrado; los salarios salen en cero.'}</div>
-   <div class="grid" style="margin-top:8px"><div><label>Motivo</label><input data-vej="mot" value="${esc(E.motivo)}"></div><div><label>Tripulantes en estadía</label><input data-vej="n" inputmode="numeric" value="${esc(VIA_EJ.n!=null&&VIA_EJ.n!==''?VIA_EJ.n:E.nAuto)}"></div><div><label>Muellaje diario Corn Island (C$)</label><input data-vej="mu" inputmode="decimal" value="${esc(E.tar)}"></div></div>
-   <label class="chk" style="margin-top:6px"><input type="checkbox" data-vej="hf"${E.hf?' checked':''}> La EPN facilitó el hospedaje (casa de protocolo): no se paga hospedaje</label>`:''}
+   <div class="grid" style="margin-top:8px"><div><label>Motivo</label><input data-vej="mot" value="${esc(E.motivo)}"></div><div><label>Tripulantes en estadía</label><input data-vej="n" inputmode="numeric" value="${esc(VIA_EJ.n!=null&&VIA_EJ.n!==''?VIA_EJ.n:E.nAuto)}"></div><div><label>Muellaje diario Corn Island (C$)</label><input data-vej="mu" inputmode="decimal" value="${esc(E.tar)}"></div></div>`:''}
    <div class="row" style="flex-wrap:nowrap;margin-top:10px"><button class="btn2" data-vejpdf style="flex:1">Informe PDF</button><button class="btn2" data-vejxls style="flex:1">Excel</button></div></div></details>`}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.vej||!t.closest('#viaBox'))return;VIA_EJ=VIA_EJ||{};const k=t.dataset.vej;VIA_EJ[k]=t.type==='checkbox'?t.checked:t.value;
   if(k==='i'){const ida=viaLista().find(x=>x.id===t.value);const s=viaLista().filter(x=>x.dir==='vue'&&ida&&x.f>=ida.f).sort((a,b)=>a.f.localeCompare(b.f));if(s[0])VIA_EJ.v=s[0].id}
@@ -2164,9 +2165,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-vejpdf],[d
 /* Posibles duplicados: misma fecha, sentido y embarcación (no chárter) */
 function viaDuplicados(l){const m={};(l||viaLista()).filter(x=>x.dir!=='cha').forEach(x=>{const k=x.f+'|'+x.dir+'|'+(x.emb||'');(m[k]=m[k]||[]).push(x)});return Object.values(m).filter(g=>g.length>1)}
 /* Corrección única: horas de la tarde registradas como de la madrugada (formato 12 h) */
-/* Ajuste único de la tarifa vigente de muellaje al monto real pagado: Bluefields C$ 687.43 y Corn Island C$ 575.00 */
-function costosMuellajeUnica(){try{if(!OWNER||!COSTOS||ls.get('epn_mig_108'))return;const l=(COSTOS.par.mu||[]).filter(x=>x&&x.f).sort((a,b)=>a.f.localeCompare(b.f));const t=l[l.length-1];
-  if(t&&(+t.B!==687.43||+t.C!==575)){t.B=687.43;t.C=575;guardarCostos()}ls.set('epn_mig_108',1)}catch(e){}}
+/* Ajuste único: el muellaje del Hilario Sánchez se paga por su eslora (Bluefields C$ 687.43, Corn Island C$ 575.00); la tarifa general vuelve a C$ 647.43 si la versión 108 la había cambiado */
+function costosMuellajeUnica(){try{if(!OWNER||!COSTOS||ls.get('epn_mig_109'))return;let ch=0;const l=(COSTOS.par.mu||[]).filter(x=>x&&x.f).sort((a,b)=>a.f.localeCompare(b.f));const t=l[l.length-1];
+  if(t&&+t.B===687.43){t.B=647.43;ch++}const h=COSTOS.emb.find(x=>x.id==='hsa')||COSTOS.emb.find(x=>/hilario/i.test(x.n||''));if(h&&!(+h.muB>0)){h.muB=687.43;h.muC=575;ch++}
+  if(ch)guardarCostos();ls.set('epn_mig_109',1)}catch(e){}}
 function viaCorrigeHorasUnica(){try{if(!OWNER||ls.get('epn_mig_104'))return;
   const FIX={vmwtbb1t7e1ue:[[1,'lle','03:55','15:55']],vmwtbdea3tpfd:[[0,'lle','03:10','15:10'],[1,'sal','03:40','15:40'],[1,'lle','03:55','15:55']],vmxgdgj8x3klc:[[0,'lle','04:25','16:25'],[1,'sal','04:55','16:55'],[1,'lle','05:10','17:10']]};
   const l=ls.get('epn_viajes',[])||[];let n=0;l.forEach(v=>{const f=FIX[v.id];if(!f||!v.tr)return;let c=0;f.forEach(([i,k,de,a])=>{if(v.tr[i]&&v.tr[i][k]===de){v.tr[i][k]=a;c++}});if(c){v.u=new Date().toISOString();n++}});
@@ -3693,7 +3695,10 @@ function renderCostAdm(){const b=$('#costBox');const dd=$('details.acc[data-acc=
     <div><label>Motores principales</label><input type="number" min="1" step="1" data-ce="${i}" data-f="mot" value="${e.mot||1}"></div>
     <div><label>Consumo por motor (gal/h)</label><input type="number" step="any" data-ce="${i}" data-f="gal" value="${e.gal}"></div>
     <div><label>Generador (gal/h, 0 = no tiene)</label><input type="number" step="any" data-ce="${i}" data-f="gen" value="${e.gen||0}"></div>
-    <div><label>Generador: horas tras atracar</label><input type="number" min="0" step="any" data-ce="${i}" data-f="genH" value="${e.genH==null?2:e.genH}"></div></div>
+    <div><label>Generador: horas tras atracar</label><input type="number" min="0" step="any" data-ce="${i}" data-f="genH" value="${e.genH==null?2:e.genH}"></div>
+     <div><label>Muellaje Bluefields de esta embarcación (C$)</label><input type="number" min="0" step="any" data-ce="${i}" data-f="muB" value="${+e.muB>0?e.muB:''}" placeholder="general: ${fmt(muTarifa(today()).B)}"></div>
+     <div><label>Muellaje Corn Island de esta embarcación (C$, también por día de estadía)</label><input type="number" min="0" step="any" data-ce="${i}" data-f="muC" value="${+e.muC>0?e.muC:''}" placeholder="general: ${fmt(muTarifa(today()).C)}"></div></div>
+   <p class="sm" style="margin:4px 0 0">El muellaje se paga por eslora: si esta embarcación paga distinto, anote sus montos; en blanco usa la tarifa general.</p>
    <p class="sm" style="margin:4px 0 0">El generador funciona durante la navegación y las horas indicadas después de cada atraque (sin pasar de la siguiente salida).</p>
    <label style="margin-top:8px">Tripulación habitual</label>
    <div class="crew-l">${COSTOS.personal.slice().sort((x,y)=>x.n.localeCompare(y.n)).map(p=>{const cc=(e.crew||[]).find(x=>x.pid===p.id);return `<label class="chk crew-i"><input type="checkbox" data-ecrew="${i}" data-pid="${p.id}" ${cc?'checked':''}><span>${esc(p.n)}<small>${esc(p.cargo)}</small></span><select data-erol="${i}" data-pid="${p.id}" ${cc?'':'disabled'}>${Object.entries(ROLES).map(([k,l])=>`<option value="${k}" ${(cc?cc.rol:rolDe(p.cargo))===k?'selected':''}>${l}</option>`).join('')}</select></label>`}).join('')||'<p class="sm">Primero importe el personal.</p>'}</div></details>`).join('')}
