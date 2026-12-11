@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Servicios APBB">
 <script>try{var _t=JSON.parse(localStorage.getItem('epn_theme')||'"claro"');document.documentElement.dataset.theme=_t;var _f=JSON.parse(localStorage.getItem('epn_font')||'"n"');document.documentElement.dataset.font=_f}catch(e){document.documentElement.dataset.theme='claro'}</script>
-<style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+<style>.h24x{display:block;font-size:12px;color:var(--mut,#8a94a6);margin-top:2px;min-height:15px}.h24d{margin:4px 0 2px}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Layout: app móvil — cabecera compacta con logo, contenido en una columna, barra de acciones (solo Cálculo) y barra de pestañas fija abajo */
 :root,[data-theme="claro"]{
  --bg:#eef2f7;--card:#ffffff;--ink:#13233d;--mut:#5a6a80;--pri:#0b4f8a;--pri2:#0e6bb8;--line:#dbe3ee;--soft:#e8f0f9;--input:#ffffff;
@@ -988,7 +988,7 @@ const permNom=x=>{const m=permDe(x);const f=PERF.find(([,,q])=>Object.keys(q).ev
 const permLista=m=>MODS.filter(([k])=>m[k]).map(([k,n,L])=>n+': '+L[m[k]]).join(' · ')+(disenoClasico(m)&&!m.d?' · Diseño clásico':'');
 function PM(){if(OWNER)return{...PALL};if(!LIC)return{c:0,t:0,m:0,v:0,a:0,s:0,k:0,n:0};const m=permDe(LIC);if(!LIC.k){m.m=m.v=m.a=m.s=m.k=0}return m}
 const soloTar=()=>!OWNER&&!!LIC&&PM().t===1;
-const APP_VER='2026.12.11-109';
+const APP_VER='2026.12.11-110';
 const PROPIA=(location.protocol==='https:'||location.hostname==='localhost')&&!/claude|anthropic/.test(location.host);
 const APP_URL=PROPIA?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/7AcPU1vphwEge28NBnf9bf';
 const PUB={"kty":"EC","crv":"P-256","x":"u1Q346uQFifVDnPxkBkOf50Q36r3YoBfzI4nWUkLoOA","y":"c8OmpTkciQ8QgwaQKs3duPTT8n8tO4_cZqVq17yCV1o"};
@@ -1640,6 +1640,30 @@ function viaNuevo(){const f=today(),dir=viaDirDe(f);const embs=(COSTOS&&COSTOS.e
 const addMin=(hhmm,m)=>{if(!hhmm)return'';const t=hm2m(hhmm)+m;const x=((t%1440)+1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
 function viaAuto(v){const t=v.tr;if(v.dir==='vue'&&t[1]&&t[1].auto&&t[0].lle){t[1].sal=addMin(t[0].lle,Math.round((+t[0].cd||0)*60));t[1].lle=addMin(t[1].sal,15)}}
 /* Convierte los tramos en fechas reales (si una hora es menor que la anterior, pasa al día siguiente) */
+/* ===== Horas en formato de 24 horas =====
+   El selector de hora del iPhone sigue el formato del teléfono (a. m./p. m.) y provocaba llegadas de la tarde guardadas como de la madrugada.
+   Las horas de los viajes se escriben con el teclado numérico en formato 24 h (1555 = 15:55) y se valida su coherencia. */
+function h24Norm(t){t=String(t||'').trim();if(!t)return'';let d=t.replace(/\D/g,'');if(/^\d{1,2}:\d{1,2}$/.test(t)){const [a,b]=t.split(':');d=a.padStart(2,'0')+b.padStart(2,'0')}
+  if(d.length<=2)d=d.padStart(2,'0')+'00';else if(d.length===3)d='0'+d;if(d.length!==4)return null;const h=+d.slice(0,2),m=+d.slice(2);if(h>23||m>59)return null;return d.slice(0,2)+':'+d.slice(2)}
+function h24Txt(t){const n=h24Norm(t);if(!t)return'';if(!n)return'Hora no válida (00:00 a 23:59)';const [h,m]=n.split(':').map(Number);return '= '+(h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' a. m.':' p. m.')+(h===12&&m===0?' (mediodía)':h===0&&m===0?' (medianoche)':'')}
+const VIA_RANGO={corto:[5/60,1],mar:[4,10]};
+function viaTramoTipo(g){const t=(String(g.de||'')+' '+String(g.a||'')).toLowerCase();return /corn/.test(t)?'mar':'corto'}
+function viaHorasProb(v){const err=[],av=[],mi=h=>hm2m(h);const tr=v.tr||[];
+  tr.forEach((g,i)=>{const nm='tramo '+(i+1)+' ('+(g.de||'')+' → '+(g.a||'')+')';
+    for(const k of ['sal','lle'])if(g[k]&&!h24Norm(g[k]))err.push('La hora '+g[k]+' del '+nm+' no es válida. Use formato de 24 horas, de 00:00 a 23:59.');
+    if(!g.sal||!g.lle||!h24Norm(g.sal)||!h24Norm(g.lle))return;const a=mi(g.sal),b=mi(g.lle);
+    if(b<=a&&!(v.dir==='cha'&&g.sig)){const [hh,mm]=g.lle.split(':').map(Number);err.push('En el '+nm+' la llegada ('+g.lle+') es antes que la salida ('+g.sal+'). Use formato de 24 horas'+(hh<12?': '+hh+':'+String(mm).padStart(2,'0')+' p. m. = '+String(hh+12).padStart(2,'0')+':'+String(mm).padStart(2,'0'):'')+(v.dir==='cha'?'. Si llegó al día siguiente, marque "Llega al día siguiente".':'.'));return}
+    if(v.dir!=='cha'&&i>0){const p=tr[i-1];if(p.lle&&h24Norm(p.lle)&&a<mi(p.lle))err.push('La salida del '+nm+' ('+g.sal+') es antes que la llegada del tramo '+i+' ('+p.lle+').')}
+    const tp=v.dir==='cha'?null:viaTramoTipo(g);if(tp){const d=(b-a+(b<=a?1440:0))/60,[lo,hi]=VIA_RANGO[tp];if(d<lo||d>hi)av.push('• '+nm+': '+hm(d*60)+' de navegación (lo normal es '+(tp==='mar'?'de 4 a 10 h':'de 5 min a 1 h')+').')}});
+  return{err,av}}
+function viaHorasMal(v){return viaHorasProb(v).err.length>0}
+function viaDurTxt(v,i){const g=(v.tr||[])[i];if(!g||!g.sal||!g.lle)return'';const a=h24Norm(g.sal),b=h24Norm(g.lle);if(!a||!b)return'';let d=hm2m(b)-hm2m(a);
+  if(d<=0){if(v.dir==='cha'&&g.sig)d+=1440;else return '<b class="neg">La llegada es antes que la salida: revise (formato 24 h)</b>'}
+  const tp=v.dir==='cha'?null:viaTramoTipo(g);const fuera=tp&&(d/60<VIA_RANGO[tp][0]||d/60>VIA_RANGO[tp][1]);return 'Navegación: <b'+(fuera?' class="neg"':'')+'>'+hm(d)+'</b>'+(fuera?' · fuera de lo normal, revise':'')}
+document.addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.classList.contains('h24'))return;let d=el.value.replace(/\D/g,'').slice(0,4);el.value=d.length===4?d.slice(0,2)+':'+d.slice(2):d;
+  const x=el.nextElementSibling;if(x&&x.classList.contains('h24x'))x.textContent=d.length>=3?h24Txt(el.value):''},true);
+document.addEventListener('change',e=>{const el=e.target;if(!el.classList||!el.classList.contains('h24'))return;const n=h24Norm(el.value);
+  if(n===null){toast('Hora no válida: use formato de 24 horas (00:00 a 23:59). Ej.: 3:55 p. m. = 15:55');el.value='';}else el.value=n;const x=el.nextElementSibling;if(x&&x.classList.contains('h24x'))x.textContent=h24Txt(el.value)},true);
 function viaTiempos(v){let base=new Date(v.f+'T00:00');let prev=null;const out=[];
   for(const g of v.tr){if(!g.sal||!g.lle)continue;let a=new Date(base.getTime()+hm2m(g.sal)*6e4);if(prev&&a<prev)a=new Date(a.getTime()+864e5);
     let b=new Date(base.getTime()+hm2m(g.lle)*6e4);while(b<=a)b=new Date(b.getTime()+864e5);
@@ -1797,7 +1821,7 @@ function renderVia(){const box=$('#viaBox');if(!box)return;
    ${viaPuedeReg()?'<button class="btn" data-vnew style="width:100%;margin-top:10px;padding:13px">+ Registrar viaje</button>'+(!OWNER?`<p class="sm" style="margin-top:6px">Sus viajes se envían solos al administrador${(ls.get('epn_viajes_mios',[])||[]).some(x=>x._p)?' · <b>hay viajes pendientes de enviar</b> (se envían al tener señal)':''}.</p>`:''):'<p class="sm" style="margin-top:10px">Aquí puede consultar los viajes y descargar los informes.</p>'}
    ${OWNER?`<details class="rg" data-ok="vaj" style="margin-top:12px"${ACC_OPEN.has('vaj')?' open':''}><summary><span>Ajustes de viajes regulares</span><span class="chev">›</span></summary><div style="padding:0 11px 11px"><div class="grid"><div><label>Precio del boleto (C$)</label><input type="number" step="any" inputmode="decimal" data-vpar="pasaje" value="${COSTOS.par.pasaje||310}"></div></div>
      <label class="chk" style="margin-top:8px"><input type="checkbox" data-vpar="bonoReg" ${COSTOS.par.bonoReg?'checked':''}> Pagar bono por viaje en los viajes regulares</label><p class="sm" style="margin:6px 0 0">El muellaje se configura en Ajustes → Estructura de costos (tarifas con fecha de vigencia).</p></div></details>`:''}
-   ${R.cs.length?`<details class="rg colw" data-ok="vlist" style="margin-top:12px"${ACC_OPEN.has('vlist')?' open':''}><summary><span>Viajes de ${mesTxt(VIA_MES).toLowerCase()} (${R.cs.length})</span><span class="chev">›</span></summary><div style="padding:4px 10px 6px">${R.cs.map(({v,c})=>`<button class="via-it" data-vedit="${v.id}"><div><b>${viaFecha(v.f)}</b><small>${VIA_DIR[v.dir]} · ${esc(c.emb?c.emb.n.replace(/^Motonave /,''):'—')}${+v.np?' · '+v.np+' boletos':''}</small></div><div style="text-align:right"><b class="${c.ut<0?'neg':''}">${money(c.ut,'NIO')}</b><small>${fq(c.mg)} %</small></div></button>`).join('')}</div></details>`:''}`}
+   ${R.cs.length?`<details class="rg colw" data-ok="vlist" style="margin-top:12px"${ACC_OPEN.has('vlist')?' open':''}><summary><span>Viajes de ${mesTxt(VIA_MES).toLowerCase()} (${R.cs.length})</span><span class="chev">›</span></summary><div style="padding:4px 10px 6px">${R.cs.map(({v,c})=>`<button class="via-it" data-vedit="${v.id}"><div><b>${viaFecha(v.f)}</b><small>${VIA_DIR[v.dir]} · ${esc(c.emb?c.emb.n.replace(/^Motonave /,''):'—')}${+v.np?' · '+v.np+' boletos':''}</small>${viaHorasMal(v)?'<small class="neg"><b>⚠ Revisar horas</b></small>':''}</div><div style="text-align:right"><b class="${c.ut<0?'neg':''}">${money(c.ut,'NIO')}</b><small>${fq(c.mg)} %</small></div></button>`).join('')}</div></details>`:''}`}
 function renderViaSob(){const box=$('#viaBox');const yo=yoNombre();const L=viaLista().filter(v=>v.f.slice(0,7)===VIA_MES&&v.autor===yo).sort((a,b)=>b.f.localeCompare(a.f));
   const pend=(ls.get('epn_viajes_mios',[])||[]).filter(x=>x._p).length;
   box.innerHTML=`${segVia()}<div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:center;margin-top:6px"><button class="btn2" data-vmes="-1" style="padding:8px 14px">‹</button><b style="font-size:17px">${mesTxt(VIA_MES)}</b><button class="btn2" data-vmes="1" style="padding:8px 14px">›</button></div>
@@ -1818,7 +1842,8 @@ function viaRefrescar(){const v=VIA_EDIT;if(!v)return;viaAuto(v);const c=viaCalc
   const q=id=>document.getElementById(id);if(q('viaRes'))q('viaRes').innerHTML=viaResHTML(c);if(q('viaInfo'))q('viaInfo').innerHTML=viaInfoHTML(v,c);
   if(q('viaBol'))q('viaBol').textContent=money(c.bolC,'NIO');if(q('viaTon'))q('viaTon').textContent=fq(viaTon(v))+' TM';if(q('viaFalta'))q('viaFalta').hidden=!viaFalta(v);
   const hx=document.querySelector('#viaBox [data-vf=hx]');if(hx)hx.placeholder='auto: '+c.hxA;
-  if(v.dir==='vue'&&v.tr[1]){['sal','lle'].forEach(k=>{const el=document.querySelector(`#viaBox [data-vt="1"][data-k="${k}"]`);if(el&&document.activeElement!==el)el.value=v.tr[1][k]||''})}}
+  if(v.dir==='vue'&&v.tr[1]){['sal','lle'].forEach(k=>{const el=document.querySelector(`#viaBox [data-vt="1"][data-k="${k}"]`);if(el&&document.activeElement!==el){el.value=v.tr[1][k]||'';const x=el.nextElementSibling;if(x&&x.classList.contains('h24x'))x.textContent=h24Txt(el.value)}})}
+  document.querySelectorAll('#viaBox [data-vdur]').forEach(d=>{d.innerHTML=viaDurTxt(v,+d.dataset.vdur)})}
 const viaEditable=v=>!!v&&(OWNER||(PM().v===2&&(v.nuevo||v.autor===yoNombre()))||(PM().v===3&&(v.nuevo||(v.autor===yoNombre()&&!((+v.ned||0)>=1)))));
 /* formulario del sobrecargo: solo llegadas, boletos, turistas, carga y equipaje; sin montos de boletería ni totales */
 function renderViaFormSob(){const v=VIA_EDIT,box=$('#viaBox');if(v.dir==='cha'){v.dir=viaDirDe(v.f);v.tr=viaPlantilla(v.f,v.dir)}viaAuto(v);const ro=!viaEditable(v);
@@ -1829,7 +1854,7 @@ function renderViaFormSob(){const v=VIA_EDIT,box=$('#viaBox');if(v.dir==='cha'){
     <div><label>Sentido</label><select data-vf="dir"><option value="ida" ${v.dir==='ida'?'selected':''}>Ida: ${VIA_DIR.ida}</option><option value="vue" ${v.dir==='vue'?'selected':''}>Regreso: ${VIA_DIR.vue}</option></select></div>
     <div style="grid-column:1/-1"><label>Embarcación</label><select data-vf="emb">${embs.map(e=>`<option value="${e.id}" ${v.emb===e.id?'selected':''}>${esc(e.n)}</option>`).join('')}</select></div></div>
    <h3 class="sub">Hora de llegada</h3>
-   <div class="grid"><div style="grid-column:1/-1"><label>${v.dir==='ida'?'Llegada a Corn Island':'Llegada a Bluefields (muelle municipal)'}</label><input type="time" data-vt="${iL}" data-k="lle" value="${g.lle||''}"></div></div>
+   <div class="grid"><div style="grid-column:1/-1"><label>${v.dir==='ida'?'Llegada a Corn Island':'Llegada a Bluefields (muelle municipal)'}</label><input class="h24" inputmode="numeric" maxlength="5" placeholder="HH:MM" autocomplete="off" data-vt="${iL}" data-k="lle" value="${g.lle||''}"><small class="h24x">${h24Txt(g.lle||'')}</small><div class="sm h24d" data-vdur="${iL}">${viaDurTxt(v,iL)}</div></div></div>
    <h3 class="sub">Lo registrado en el viaje</h3>
    <div class="grid"><div><label>Boletos vendidos</label><input type="number" min="0" step="1" inputmode="numeric" data-vf="np" value="${v.np}" placeholder="Cantidad"></div><div><label>Turistas (incluidos en los boletos)</label><input type="number" min="0" step="1" inputmode="numeric" data-vf="tur" value="${v.tur??''}" placeholder="0"></div>
     <div><label>Cobro de carga (C$)</label><input type="number" min="0" step="any" inputmode="decimal" data-vf="car" value="${v.car}" placeholder="0.00"></div><div><label>Equipaje extra (C$)</label><input type="number" min="0" step="any" inputmode="decimal" data-vf="eq" value="${v.eq??''}" placeholder="0.00"></div></div>
@@ -1849,7 +1874,7 @@ function renderViaForm(){if(viaSinCostos())return renderViaFormSob();const v=VIA
    ${c.n||ro?'':'<p class="msg-bad" style="margin:10px 0 0">Seleccione la tripulación de este viaje (o defina la tripulación habitual de la nave en Ajustes → Estructura de costos).</p>'}
    <details class="rg" data-ok="vcrew" style="margin-top:10px"${ACC_OPEN.has('vcrew')||(!c.n&&!ro)?' open':''}><summary><span>Tripulación (${c.n})</span><span class="chev">›</span></summary><div class="crew-l" style="padding:0 8px 8px">${(ro?COSTOS.personal.filter(p=>crewIds.has(p.id)):COSTOS.personal.slice()).sort((a,b)=>(crewIds.has(b.id)-crewIds.has(a.id))||a.n.localeCompare(b.n)).map(p=>{const cc=c.crew.find(x=>x.pid===p.id);return `<label class="chk crew-i"><input type="checkbox" data-vcrew="${p.id}" ${cc?'checked':''}><span>${esc(p.n)}<small>${esc(p.cargo)}</small></span><select data-vrol="${p.id}" ${cc?'':'disabled'}>${Object.entries(ROLES).map(([k,l])=>`<option value="${k}" ${(cc?cc.rol:rolDe(p.cargo))===k?'selected':''}>${l}</option>`).join('')}</select></label>`}).join('')}${ro?'':'<button type="button" class="btn2" data-vcrewok style="width:100%;margin-top:6px">Listo</button>'}</div></details>
    <h3 class="sub">Horas reales de navegación</h3>
-   ${v.tr.map((g,i)=>`<div class="via-tr"><div class="sm"><b>${i+1}.</b> ${esc(g.de)} → ${esc(g.a)}${v.dir==='vue'&&i===1&&g.auto!==false?' <span class="sm">(se calcula solo)</span>':''}</div><div class="grid"><div><label>Salida</label><input type="time" data-vt="${i}" data-k="sal" value="${g.sal||''}"></div><div><label>Llegada</label><input type="time" data-vt="${i}" data-k="lle" value="${g.lle||''}"></div>${+g.cd||i===(v.dir==='ida'?1:0)?`<div><label>Descarga al llegar (h)</label><input type="number" min="0" step="0.25" inputmode="decimal" data-vt="${i}" data-k="cd" value="${g.cd}"></div>`:''}</div></div>`).join('')}
+   ${v.tr.map((g,i)=>`<div class="via-tr"><div class="sm"><b>${i+1}.</b> ${esc(g.de)} → ${esc(g.a)}${v.dir==='vue'&&i===1&&g.auto!==false?' <span class="sm">(se calcula solo)</span>':''}</div><div class="grid"><div><label>Salida (24 h)</label><input class="h24" inputmode="numeric" maxlength="5" placeholder="HH:MM" autocomplete="off" data-vt="${i}" data-k="sal" value="${g.sal||''}"><small class="h24x">${h24Txt(g.sal||'')}</small></div><div><label>Llegada (24 h)</label><input class="h24" inputmode="numeric" maxlength="5" placeholder="HH:MM" autocomplete="off" data-vt="${i}" data-k="lle" value="${g.lle||''}"><small class="h24x">${h24Txt(g.lle||'')}</small></div>${+g.cd||i===(v.dir==='ida'?1:0)?`<div><label>Descarga al llegar (h)</label><input type="number" min="0" step="0.25" inputmode="decimal" data-vt="${i}" data-k="cd" value="${g.cd}"></div>`:''}</div>${v.dir==='cha'?`<label class="chk" style="margin:2px 0 0"><input type="checkbox" data-vt="${i}" data-k="sig" ${g.sig?'checked':''}> Llega al día siguiente</label>`:''}<div class="sm h24d" data-vdur="${i}">${viaDurTxt(v,i)}</div></div>`).join('')}
    <p class="sm" id="viaInfo" style="margin:4px 0 0">${viaInfoHTML(v,c)}</p>
    <h3 class="sub">Ingresos reales del viaje</h3>
 ${v.dir==='cha'?`   <div class="grid"><div style="grid-column:1/-1"><label>Ruta del servicio</label><input data-vf="cr" value="${esc(v.cr||'')}" placeholder="Bluff - San Juan de Nicaragua"></div>
@@ -1879,8 +1904,7 @@ function viaSetCampo(k,val){const v=VIA_EDIT;v[k]=val;let full=false;
   if(k==='dir'){v._dirMan=true;v.tr=viaPlantilla(v.f,val);v.muC='';full=true;if(val==='cha'){if(!v.cr)v.cr='Bluff - San Juan de Nicaragua';if(!v.cc)v.cc='Empresa Dragado San Juan';if(!v.cp)v.cp='Diésel';if(v.cg==null||v.cg==='')v.cg='12000';if(v.ich==null||v.ich==='')v.ich='262596.24'}}
   if(k==='emb'){v.crew=null;ls.set('epn_via_emb',val);full=true}
   if(full)renderViaForm();else viaRefrescar()}
-function viaGuardar(){const v=VIA_EDIT;if(!v.f){toast('Indique la fecha del viaje');return}if(v.f>today()){toast('No se puede registrar un viaje con fecha futura ('+fC(v.f)+'). Corrija la fecha.');return}for(const t of (v.tr||[])){if(!t.sal||!t.lle)continue;const mi=h=>{const [a,b]=String(h).split(':').map(Number);return a*60+b};if(mi(t.lle)<mi(t.sal)){const [hh,mm]=t.lle.split(':').map(Number);const pm=hh<12?String(hh+12).padStart(2,'0')+':'+String(mm).padStart(2,'0'):null;
-    if(pm&&mi(pm)>mi(t.sal)){if(confirm('En el tramo '+(t.de||'')+' → '+(t.a||'')+' la llegada ('+t.lle+') es anterior a la salida ('+t.sal+').\n\nLa app usa horario de 24 horas. ¿Corregir la llegada a '+pm+'?')){t.lle=pm}else return}else{toast('Revise las horas del tramo '+(t.de||'')+': la llegada es anterior a la salida');return}}}
+function viaGuardar(){const v=VIA_EDIT;if(!v.f){toast('Indique la fecha del viaje');return}if(v.f>today()){toast('No se puede registrar un viaje con fecha futura ('+fC(v.f)+'). Corrija la fecha.');return}{const P=viaHorasProb(v);if(P.err.length){toast(P.err[0]);return}if(P.av.length&&!confirm('Revise las horas:\n\n'+P.av.join('\n')+'\n\n¿Están correctas? (puede pasar por mal tiempo o avería)'))return}
   if(v.dir!=='cha'){const otro=viaLista().find(x=>x.id!==v.id&&x.f===v.f&&x.dir===v.dir&&(x.emb||'')===(v.emb||''));if(otro&&!confirm('Ya hay un viaje registrado el '+fC(v.f)+' ('+VIA_DIR[v.dir]+') con la misma embarcación'+(otro.autor?', registrado por '+otro.autor:'')+'.\n\n¿Es un viaje distinto? Toque Cancelar si es el mismo viaje y ábralo para corregirlo.'))return}if(v.dir==='cha'&&!(+v.ich>0)&&!confirm('El chárter no tiene ingreso anotado. ¿Guardar de todos modos?'))return;if(+v.tur>0&&+v.tur>(+v.np||0)){toast('Los turistas no pueden ser más que los boletos vendidos');return}if(viaFalta(v)&&!confirm('Falta la hora de llegada; el combustible saldrá incompleto. ¿Guardar de todos modos?'))return;
   const x={...v};const era=!!x.nuevo;delete x.nuevo;delete x._dirMan;delete x.local;x.u=new Date().toISOString();
   if(PM().v===3&&!OWNER){x.hstd=true;x.tb='';x.muB=x.muB||'';x.oi=x.oi||[]}
@@ -1912,7 +1936,7 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.closest||!el.clo
   if(el.dataset.vpar){if(!OWNER)return;const k=el.dataset.vpar;COSTOS.par[k]=el.type==='checkbox'?el.checked:(+el.value||0);guardarCostos();return renderVia()}
   if(!VIA_EDIT)return;const v=VIA_EDIT;
   if(el.dataset.vf)return viaSetCampo(el.dataset.vf,el.value);
-  if(el.dataset.vt!=null){const g=v.tr[+el.dataset.vt];const k=el.dataset.k;g[k]=el.value;if(v.dir==='vue'&&+el.dataset.vt===1&&k!=='cd')g.auto=false;return viaRefrescar()}
+  if(el.dataset.vt!=null){const g=v.tr[+el.dataset.vt];const k=el.dataset.k;g[k]=el.type==='checkbox'?el.checked:el.value;if(v.dir==='vue'&&+el.dataset.vt===1&&k!=='cd')g.auto=false;return viaRefrescar()}
   if(el.dataset.vcrew){ACC_OPEN.add('vcrew');const base=viaCrew(v).map(c=>({pid:c.pid,rol:c.rol}));const p=COSTOS.personal.find(x=>x.id===el.dataset.vcrew);v.crew=el.checked?base.concat([{pid:p.id,rol:rolDe(p.cargo)}]):base.filter(c=>c.pid!==p.id);
     const sel=document.querySelector(`#viaBox [data-vrol="${p.id}"]`);if(sel)sel.disabled=!el.checked;const sm=el.closest('details').querySelector('summary span');if(sm)sm.textContent='Tripulación ('+v.crew.length+')';return viaRefrescar()}
   if(el.dataset.vrol){const base=viaCrew(v).map(c=>({pid:c.pid,rol:c.rol}));const c=base.find(x=>x.pid===el.dataset.vrol);if(c)c.rol=el.value;v.crew=base;return viaRefrescar()}
