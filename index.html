@@ -988,7 +988,7 @@ const permNom=x=>{const m=permDe(x);const f=PERF.find(([,,q])=>Object.keys(q).ev
 const permLista=m=>MODS.filter(([k])=>m[k]).map(([k,n,L])=>n+': '+L[m[k]]).join(' · ')+(disenoClasico(m)&&!m.d?' · Diseño clásico':'');
 function PM(){if(OWNER)return{...PALL};if(!LIC)return{c:0,t:0,m:0,v:0,a:0,s:0,k:0,n:0};const m=permDe(LIC);if(!LIC.k){m.m=m.v=m.a=m.s=m.k=0}return m}
 const soloTar=()=>!OWNER&&!!LIC&&PM().t===1;
-const APP_VER='2026.12.10-103';
+const APP_VER='2026.12.10-104';
 const PROPIA=(location.protocol==='https:'||location.hostname==='localhost')&&!/claude|anthropic/.test(location.host);
 const APP_URL=PROPIA?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/7AcPU1vphwEge28NBnf9bf';
 const PUB={"kty":"EC","crv":"P-256","x":"u1Q346uQFifVDnPxkBkOf50Q36r3YoBfzI4nWUkLoOA","y":"c8OmpTkciQ8QgwaQKs3duPTT8n8tO4_cZqVq17yCV1o"};
@@ -1034,7 +1034,7 @@ function copiar(t,ok,el){let done=false;const fb=()=>{if(done)return;done=true;i
   if(el){try{el.focus();el.select();el.setSelectionRange(0,t.length)}catch(e){}}toast('Mantenga presionado el texto marcado y elija Copiar')};
   try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>{done=true;toast(ok)},fb);return}}catch(e){}fb()}
 
-function applyGate(){setTimeout(()=>{try{mlAplicar()}catch(e){}},0);setTimeout(()=>{try{viaLimpiezaUnica()}catch(e){}},1500);
+function applyGate(){setTimeout(()=>{try{mlAplicar()}catch(e){}},0);setTimeout(()=>{try{viaLimpiezaUnica();viaCorrigeHorasUnica()}catch(e){}},1500);
   const ok=OWNER||GATE==='ok';document.body.classList.toggle('locked',!ok);$('#gate').hidden=ok;
   $('#navAcc').textContent=OWNER?'Accesos y colegas':'Mi acceso';{const s=$('#ajAccSub');if(s)s.textContent=OWNER?'Invitar, dar acceso, permisos y GitHub':'Su permiso, vencimiento y código';const t=$('#accTit');if(t)t.textContent=OWNER?'Accesos y colegas':'Mi acceso'}const pm=PM();document.body.classList.toggle('con-viajes',!!(ok&&(OWNER||(LIC&&LIC.k&&(pm.v||pm.a||pm.s)))));document.body.classList.toggle('con-est',!!(ok&&(OWNER||(LIC&&LIC.k&&pm.s))));document.body.classList.toggle('con-mat',!!(ok&&pm.m>0));document.body.classList.toggle('sin-c',!pm.c);document.body.classList.toggle('sin-t',!pm.t);
   {const vis={pf:pm.c>0,tar:pm.t>0,his:pm.m>0,via:puedeVia()};const cur=(document.querySelector('.view.on')||{}).id||'';const cv=cur.replace('v-','').replace('prev','pf');if(ok&&cv&&vis[cv]===false){const f=['pf','tar','his','via'].find(x=>vis[x]);show(f||'aju')}}
@@ -2090,6 +2090,11 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vejpdf],[data-vejxls]');if(!b||!b.closest('#viaBox'))return;b.hasAttribute('data-vejxls')?viaEjXls():viaEjPdf()});
 /* Posibles duplicados: misma fecha, sentido y embarcación (no chárter) */
 function viaDuplicados(l){const m={};(l||viaLista()).filter(x=>x.dir!=='cha').forEach(x=>{const k=x.f+'|'+x.dir+'|'+(x.emb||'');(m[k]=m[k]||[]).push(x)});return Object.values(m).filter(g=>g.length>1)}
+/* Corrección única: horas de la tarde registradas como de la madrugada (formato 12 h) */
+function viaCorrigeHorasUnica(){try{if(!OWNER||ls.get('epn_mig_104'))return;
+  const FIX={vmwtbb1t7e1ue:[[1,'lle','03:55','15:55']],vmwtbdea3tpfd:[[0,'lle','03:10','15:10'],[1,'sal','03:40','15:40'],[1,'lle','03:55','15:55']],vmxgdgj8x3klc:[[0,'lle','04:25','16:25'],[1,'sal','04:55','16:55'],[1,'lle','05:10','17:10']]};
+  const l=ls.get('epn_viajes',[])||[];let n=0;l.forEach(v=>{const f=FIX[v.id];if(!f||!v.tr)return;let c=0;f.forEach(([i,k,de,a])=>{if(v.tr[i]&&v.tr[i][k]===de){v.tr[i][k]=a;c++}});if(c){v.u=new Date().toISOString();n++}});
+  if(n)viaGuardarLista(l);ls.set('epn_mig_104',1)}catch(e){}}
 /* Limpieza única: segundo registro del viaje del 25/11/2026 (duplicado) */
 function viaLimpiezaUnica(){try{if(!OWNER||ls.get('epn_mig_102'))return;const ID='vmxi4in7rrb9z';const d=ls.get('epn_viajes_del',[])||[];if(!d.includes(ID)){d.push(ID);ls.set('epn_viajes_del',d)}
   const l=ls.get('epn_viajes',[])||[];if(l.some(x=>x.id===ID))viaGuardarLista(l.filter(x=>x.id!==ID));else{ls.set('epn_viajes_pend',true);viaPublicar()}ls.set('epn_mig_102',1)}catch(e){}}
